@@ -1,0 +1,20 @@
+# Propio de cada instalación: no se publica
+.clasp.json
+.clasprc.json
+.firebaserc
+.firebase/
+firebase/firebase.json
+firebase/public/
+firebase-debug.log
+.env*
+*.log
+
+# Hojas exportadas: pueden traer datos de clientes
+*.xlsx
+*.csv
+
+# Sistema y dependencias
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PETRA · Supervisión de planta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/json" id="petra-config"><?!= config ?></script>
+<style>
+/* ======================================================================
+   PETRA · Supervisión de planta (niveles 1 y 2)
+   Criterio visual inspirado en ISA-101: fondo neutro claro, el color se
+   reserva para estados anormales y alarmas; nada de fondos negros.
+   ====================================================================== */
+:root{
+  --bg:#EFEBE5; --panel:#FFFFFF; --panel-2:#F8F6F2; --line:#E1D9CD; --line-2:#CFC4B4;
+  --ink:#2B2620; --ink-2:#554B41; --ink-3:#72675B; --ink-4:#A39787;
+  --terra:#C67139; --terra-600:#AD5E2C; --terra-700:#8E4A20; --terra-100:#F6E3D3;
+  --olive:#7A8A5E; --olive-700:#4D5A38; --olive-100:#E6ECDA;
+  --amber:#C9902F; --amber-700:#8A5A12; --amber-100:#FBEFD9;
+  --red:#B3261E; --red-700:#9F2A20; --red-100:#FBE8E6;
+  --slate:#4F6F8C; --teal:#3E7F79; --plum:#7A3E62;
+  --eq-fill:#F8F6F2; --eq-stroke:#9C9184;
+  --sh-1:0 1px 2px rgba(43,38,32,.06); --sh-3:0 2px 8px rgba(43,38,32,.08),0 28px 64px -16px rgba(43,38,32,.3);
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1);
+  --font:"Barlow","Segoe UI",system-ui,sans-serif; --cond:"Barlow Semi Condensed","Barlow",sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+::selection{background:var(--terra-100)}
+:focus-visible{outline:3px solid rgba(198,113,57,.45);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:.88em}
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+*{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;
+  transition:background-color .15s ease,border-color .15s ease,transform .16s var(--ease-out)}
+.btn:hover{background:var(--panel-2);border-color:var(--ink-4)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--terra-600);border-color:var(--terra-600);color:#fff}
+.btn-primary:hover{background:var(--terra-700);border-color:var(--terra-700)}
+.btn-olive{background:var(--olive-700);border-color:var(--olive-700);color:#fff}
+.btn-olive:hover{background:#3E4A2D}
+.btn-rojo{background:var(--red);border-color:var(--red);color:#fff}
+.btn-rojo:hover{background:var(--red-700)}
+.btn-sm{height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn-icon{width:38px;padding:0}
+.btn.cargando{position:relative;color:transparent!important;pointer-events:none}
+.btn.cargando .ico{opacity:0}
+.btn.cargando::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:giro .6s linear infinite}
+.btn:not(.btn-primary):not(.btn-olive):not(.btn-rojo).cargando::after{border-color:var(--line-2);border-top-color:var(--ink-2)}
+@keyframes giro{to{transform:rotate(360deg)}}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--panel);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip .led{width:8px;height:8px;border-radius:50%;background:var(--olive)}
+.chip.sim{background:var(--amber-100);border-color:#EED9AE;color:var(--amber-700)}
+.chip.sim .led{background:var(--amber)}
+.segmentado{display:inline-flex;border:1px solid var(--line-2);border-radius:9px;overflow:hidden;background:var(--panel)}
+.segmentado button{border:0;background:transparent;height:30px;padding:0 10px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.segmentado button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* ------------------------------------------------------------ cabecera -- */
+.cab{display:flex;align-items:center;gap:14px;padding:12px 20px;background:rgba(255,255,255,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.cab .logo-marca{width:38px;height:auto}
+.cab h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.cab p{margin:0;font-size:12.5px;color:var(--ink-3)}
+.cab .der{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.reloj{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--ink-2);min-width:74px;text-align:right}
+
+/* -------------------------------------------------------------- layout -- */
+.planta{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:16px 20px 28px;max-width:1680px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-1);min-width:0}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 0}
+.panel-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-family:var(--cond)}
+.panel-b{padding:12px 16px 16px}
+.vacio{color:var(--ink-3);font-size:13.5px;padding:6px 0}
+
+/* ------------------------------------------------------------- cola OT -- */
+.ots{display:flex;flex-direction:column;gap:8px}
+.ot{display:flex;flex-direction:column;gap:6px;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.ot:hover{border-color:var(--line-2);background:var(--panel-2)}
+.ot[aria-pressed="true"]{border-color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--ink)}
+.ot .f{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ot b{font-family:var(--mono);font-size:13px}
+.ot span{font-size:13px;color:var(--ink-3)}
+.estado-ot{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:#ECE7E0;color:var(--ink-2)}
+.estado-ot.proc{background:var(--terra-100);color:var(--terra-700)}
+.receta{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#EEE8DF}
+.receta i{height:100%}
+.c-pet{background:var(--teal)}.c-esc{background:var(--terra)}.c-cem{background:#A39787}.c-pig{background:var(--plum)}
+
+/* ------------------------------------------------------------- mímico --- */
+.linea-h{display:flex;align-items:center;gap:12px;padding:14px 16px 4px;flex-wrap:wrap}
+.linea-h .ot-act{min-width:0}
+.linea-h .ot-act small{display:block;font-size:12px;color:var(--ink-3);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-family:var(--cond)}
+.linea-h .ot-act b{font-size:18px}
+.linea-h .acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mimico{position:relative;padding:4px 10px 8px}
+#mimico{display:block;width:100%;height:auto;min-width:760px}
+.mimico-scroll{overflow-x:auto}
+.mimico-wrap{position:relative;min-width:760px}
+#mimico text{font-family:var(--font)}
+.eq .cuerpo{fill:var(--eq-fill);stroke:var(--eq-stroke);stroke-width:2;transition:fill .3s ease,stroke .3s ease}
+.eq .linea-eq{stroke:var(--eq-stroke);stroke-width:2;fill:none;transition:stroke .3s ease}
+.eq .nombre{font-size:14px;font-weight:700;fill:var(--ink);text-anchor:middle}
+.eq .tagbox{fill:#fff;stroke:var(--line-2);stroke-width:1.2;transition:fill .3s ease,stroke .3s ease}
+.eq .tag{font-family:var(--mono);font-size:11px;fill:var(--ink-3);text-anchor:middle}
+.eq .valor{font-family:var(--mono);font-size:15px;font-weight:600;fill:var(--ink);text-anchor:middle}
+.eq .estado{font-size:10.5px;font-weight:700;letter-spacing:.08em;fill:var(--ink-3);text-anchor:middle;font-family:var(--cond)}
+.eq[data-estado="run"]{--eq-fill:#FFFFFF;--eq-stroke:#2B2620}
+.eq[data-estado="run"] .cuerpo{stroke-width:2.6}
+.eq[data-estado="run"] .estado{fill:var(--terra-700)}
+.eq[data-estado="done"]{--eq-stroke:#8F9C77}
+.eq[data-estado="done"] .estado{fill:var(--olive-700)}
+.eq[data-estado="alarm"]{--eq-fill:#FDEDEB;--eq-stroke:var(--red)}
+.eq[data-estado="alarm"] .estado{fill:var(--red-700)}
+.eq[data-estado="alarm"] .tagbox{fill:#FDEDEB;stroke:var(--red)}
+.eq[data-estado="warn"]{--eq-fill:#FFF7E8;--eq-stroke:var(--amber)}
+.eq[data-estado="warn"] .estado{fill:var(--amber-700)}
+.eq[data-estado="warn"] .tagbox{fill:#FFF7E8;stroke:var(--amber)}
+.eq.parpadea .cuerpo{animation:parpadeo 1s steps(2,jump-none) infinite}
+@keyframes parpadeo{50%{stroke-opacity:.25}}
+.tubo{stroke:#D8CFC2;stroke-width:9;fill:none;stroke-linecap:round}
+.flujo{stroke:var(--terra);stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:9 10;opacity:0;transition:opacity .3s ease}
+.flujo.on{opacity:1;animation:correr .9s linear infinite}
+@keyframes correr{to{stroke-dashoffset:-38}}
+.material{transition:height .4s ease,y .4s ease}
+.resistencia{fill:#E9E3DA;transition:fill .4s ease}
+.eq[data-estado="run"] .resistencia.caliente{fill:#E3A06F}
+.tornillo{stroke:#8A8178;stroke-width:2;fill:none;stroke-dasharray:6 5}
+.eq[data-estado="run"] .tornillo{animation:correr .7s linear infinite;stroke:#6B5E50}
+.fundido{fill:var(--terra);opacity:0;transition:opacity .5s ease}
+.eq[data-estado="run"] .fundido,.eq[data-estado="done"] .fundido{opacity:.85}
+.aspas{transform-box:fill-box;transform-origin:center}
+.eq[data-estado="run"] .aspas{animation:girar 1.2s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.piston{transition:transform .3s ease}
+.eq[data-estado="run"] .piston{animation:prensar 1.3s var(--ease-io) infinite}
+@keyframes prensar{0%,15%{transform:translateY(0)}45%,60%{transform:translateY(22px)}90%,100%{transform:translateY(0)}}
+.calor{stroke:#E3A06F;stroke-width:2;fill:none;opacity:0}
+.eq[data-estado="run"] .calor{animation:calor 1.6s ease-in-out infinite}
+.eq[data-estado="run"] .calor:nth-of-type(2){animation-delay:.5s}
+.eq[data-estado="run"] .calor:nth-of-type(3){animation-delay:1s}
+@keyframes calor{0%{opacity:0;transform:translateY(6px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
+.banda{transition:transform .2s linear}
+.eq[data-estado="run"] .banda-mov{animation:banda 2.2s linear infinite}
+@keyframes banda{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+.falla-btns{position:absolute;display:flex;gap:6px;transform:translateX(-50%);z-index:3;white-space:nowrap}
+.falla-btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;border:1px solid #E5B4AE;background:#fff;color:var(--red-700);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--sh-1);transition:background-color .15s ease,transform .16s var(--ease-out)}
+.falla-btn:hover{background:var(--red-100)}
+.falla-btn:active{transform:scale(.97)}
+.falla-btn .ico{width:13px;height:13px;stroke-width:2.2}
+.falla-btn.desvio{border-color:#EBCF9C;color:var(--amber-700)}
+.falla-btn.desvio:hover{background:var(--amber-100)}
+.mom-check{font-size:11px;font-weight:700;fill:var(--olive-700);text-anchor:middle}
+.mom-check.no{fill:var(--amber-700)}
+
+/* ---------------------------------------------------- alarma y etapas -- */
+.banner{display:flex;gap:12px;align-items:flex-start;margin:6px 16px 0;padding:12px 14px;border-radius:12px;border:1px solid;flex-wrap:wrap}
+.banner.equipo{background:var(--red-100);border-color:#EBC3BE;color:var(--red-700)}
+.banner.desvio{background:var(--amber-100);border-color:#EED9AE;color:var(--amber-700)}
+.banner.ok{background:var(--olive-100);border-color:#D2DCBF;color:var(--olive-700)}
+.banner .txt{flex:1;min-width:240px}
+.banner b{display:block;font-size:15px}
+.banner span{font-size:13.5px;color:var(--ink-2)}
+.banner .acc{display:flex;gap:8px;flex-wrap:wrap}
+.pasos{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:12px 16px 16px}
+.paso{position:relative;padding:9px 10px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);min-width:0}
+.paso i{display:block;height:4px;border-radius:2px;background:#E7E0D5;margin-bottom:8px;overflow:hidden;position:relative}
+.paso i::after{content:"";position:absolute;inset:0;width:var(--p,0%);background:var(--terra);border-radius:2px;transition:width .2s linear}
+.paso b{display:block;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paso span{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+.paso.hecho i::after{width:100%;background:var(--olive)}
+.paso.activo{background:#fff;border-color:var(--ink)}
+.paso.mal{border-color:var(--red)}
+.paso.mal i::after{background:var(--red)}
+
+/* ---------------------------------------------------- indicadores -------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:12px 14px}
+.kpi small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);font-family:var(--cond)}
+.kpi b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:2px;line-height:1.15}
+.kpi span{font-size:12.5px;color:var(--ink-3)}
+.fila3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.analogo{display:flex;flex-direction:column;gap:5px;padding:9px 0;border-top:1px solid #F0EAE0}
+.analogo:first-child{border-top:0;padding-top:2px}
+.analogo .f{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.analogo .f span{font-size:13px;color:var(--ink-2)}
+.analogo .f span em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-right:6px}
+.analogo .f b{font-family:var(--mono);font-size:15px}
+.escala{position:relative;height:14px;border-radius:4px;background:#EFEAE2}
+.escala .normal{position:absolute;top:0;bottom:0;background:#DCE3CF;border-left:1px solid #B9C5A4;border-right:1px solid #B9C5A4}
+.escala .aguja{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);transition:left .2s linear}
+.analogo.fuera .aguja{background:var(--red)}
+.analogo.fuera .f b{color:var(--red-700)}
+.analogo.inactivo{opacity:.55}
+.analogo .lim{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-4);font-family:var(--mono)}
+.tendencia svg{width:100%;height:auto;display:block}
+.tendencia .banda-ok{fill:#E6ECDA;opacity:.8}
+.tendencia .lim-l{stroke:#9DAB82;stroke-dasharray:4 4}
+.tendencia .serie{fill:none;stroke:var(--terra);stroke-width:2.2;stroke-linejoin:round}
+.tendencia text{font-size:11px;fill:var(--ink-3);font-family:var(--mono)}
+.alarmas{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.alarmas li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid #F0EAE0;font-size:13px}
+.alarmas li:first-child{border-top:0}
+.alarmas time{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:1px}
+.prio{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;font-size:11px;font-weight:700;color:#fff;margin-right:6px;vertical-align:-3px}
+.prio.alta{background:var(--red);transform:rotate(45deg) scale(.8)}
+.prio.alta>span{transform:rotate(-45deg)}
+.prio.media{background:var(--amber);clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+.prio.info{background:var(--ink-4);border-radius:50%}
+.prio.ok{background:var(--olive);border-radius:50%}
+.alarmas li.sin-reconocer{animation:resaltar 1s steps(2,jump-none) infinite}
+@keyframes resaltar{50%{background:#FDEDEB}}
+.alarmas .t{color:var(--ink)}
+.alarmas .s{display:block;color:var(--ink-3);font-size:12.5px}
+
+/* ----------------------------------------------------------- tolvas ----- */
+.tolvas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tolva{display:flex;gap:10px;align-items:flex-end}
+.tolva .vaso{position:relative;width:26px;height:48px;border:2px solid #9C9184;border-top:0;border-radius:0 0 7px 7px;overflow:hidden;background:#F4F0EA;flex:none}
+.tolva .vaso i{position:absolute;left:0;right:0;bottom:0;transition:height .4s ease}
+.tolva b{display:block;font-size:13px}
+.tolva span{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+.tolva.baja .vaso{border-color:var(--amber)}
+
+/* ------------------------------------------------------------- login ---- */
+.acceso{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.acceso .caja{width:100%;max-width:400px;background:var(--panel);border-radius:18px;box-shadow:var(--sh-3);padding:28px}
+.acceso .logo-full{width:170px;height:auto}
+.acceso h1{margin:18px 0 4px;font-size:22px}
+.acceso p{margin:0 0 18px;color:var(--ink-3);font-size:14px}
+.acceso form{display:flex;flex-direction:column;gap:12px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.input{height:40px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:#fff}
+.input:focus{outline:none;border-color:var(--terra);box-shadow:0 0 0 3px rgba(198,113,57,.18)}
+.error{background:var(--red-100);color:var(--red-700);padding:10px 12px;border-radius:10px;font-size:14px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.roles p{grid-column:1/-1;margin:0;font-size:13px}
+
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:90;pointer-events:none}
+.toast{pointer-events:auto;min-width:260px;max-width:380px;display:flex;gap:10px;align-items:flex-start;background:var(--ink);color:#fff;padding:12px 14px;border-radius:12px;box-shadow:var(--sh-3);font-size:14px;opacity:0;transform:translateY(12px);transition:opacity .3s var(--ease-out),transform .3s var(--ease-out)}
+.toast.ver{opacity:1;transform:none}
+
+@media (max-width:1280px){.fila3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fila3 > :last-child{grid-column:1/-1}}
+@media (max-width:1100px){.planta{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pasos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.fila3{grid-template-columns:minmax(0,1fr)}.cab p{display:none}.planta{padding:12px}.cab{padding:10px 12px}.pasos{grid-template-columns:repeat(2,minmax(0,1fr))}.cab .der .chip:not(.sim){display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================= ACCESO -->
+<div class="acceso" id="acceso" hidden>
+  <div class="caja">
+    <svg class="logo-full" data-logo="full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 78" role="img" aria-label="PETRA · Bloques ecológicos"><path fill="#C67139" fill-rule="evenodd" d="M2.8,30.2 1.6,33.2 1,36.8 1,61 2.2,66.2 4.6,70.2 7.6,73 11.2,75 15.8,76 71.2,76 75.8,75 79.2,73.2 82.4,70.2 83.6,68.6 84.8,66.2 86,61.6 86,36.2 84.8,31.4 83,28.2 80.4,25.4 76.6,23 72.8,21.8 14.2,21.8 11.4,22.6 8.2,24.2 5.2,26.8ZM68,51.6 69.2,51.4 73.4,51.6 75.6,52.8 77.2,54.6 77.8,55.8 78.2,57.4 78.2,62.2 77.8,63.8 77.2,65 75.8,66.6 73.4,68 69.6,68.2 68.2,68 66.8,67.4 64.4,65.2 63.4,62.8 63.2,57.8 63.8,55.4 65.2,53.4ZM27.8,55.8 28.4,54.6 30,52.8 32.2,51.6 33.4,51.4 53.6,51.4 54.8,51.6 57,52.8 58.6,54.6 59.2,55.8 59.6,57.4 59.6,62.2 59.2,63.8 58,65.8 57,66.8 54.8,68 53.4,68.2 34,68.2 32.2,68 30.4,67 28.6,65.2 27.8,63.8 27.4,61.8 27.4,57.8ZM13.6,51.6 14.8,51.4 19,51.6 21.2,52.8 23.2,55.4 23.8,57.4 23.6,63 23.2,63.6 23.2,64.2 22,66 19.4,67.8 17.6,68.2 13.6,68 11.8,67 10,65.2 9.2,63.8 9,62.8 9.2,55.8 9.8,54.6 11.2,53ZM45.4,35.2 45.8,33.8 47,31.8 49,30.2 51.2,29.4 72.2,29.4 74.6,30.2 77.2,32.6 78.2,35.4 78.2,40.2 77.8,42 76.8,43.6 75.2,45.2 72.8,46.2 71.6,46.4 52,46.4 50.8,46.2 48.4,45.2 46.4,43.2 45.4,40.4ZM9.2,34 10.2,32.2 11.8,30.6 12.8,30 14.8,29.4 35.8,29.4 37.6,30 39.2,31 41,33.2 41.6,35 41.6,40.8 41.2,42.2 40,44 37.6,45.8 35,46.4 15.4,46.4 14.2,46.2 11.4,44.8 9.8,43 9.2,41.8 9,40.8Z"/><path fill="#7A8A5E" d="M95,1.2 92.8,1.4 91.4,2 90.2,2 89,2.6 88,2.6 87,3.2 86.4,3.2 84.2,4.4 83.6,5 83.2,5 80.8,6.8 79,8.6 77.2,11.2 76,14 76,15 75.4,16.6 75.4,21.2 75.8,21.6 78.4,21 79.8,21 85.6,19.2 88.8,17.4 91.8,14.8 93.8,12 95,9.4 95,8.2 95.6,6.2 95.6,3 95.4,1.6Z"/><path fill="#1F1B1A" fill-rule="evenodd" d="M281,10.6 280.6,11.4 280.8,14 283,15.8 283.2,16.8 276.4,37.2 275.4,38.6 273.6,40.2 273.2,41 273.2,42.4 273.6,43.4 274.8,44.2 284,44.2 285.2,43.6 285.6,43 285.8,41.4 285.6,40.6 284.4,39.4 283.6,39.2 282,37.8 281.8,36.4 282.8,33.8 283.8,33.4 294.4,33.4 295,33.6 295.6,34.4 295.8,35.8 296.4,37 296.4,38.2 295.4,39.2 294,40 293.4,41.2 293.4,42.4 294.2,43.6 295.2,44.2 310,44.2 311,43.6 311.6,42.8 311.6,40.6 308.6,37.6 308,36.4 307.2,33 306.8,32.6 305.4,27.8 304.4,25.6 304.4,25 301.8,17.8 301.8,15.8 303.8,13.6 304,12 303.6,10.8 302.4,10 282,10ZM289,15.8 289.4,15.8 289.8,16.4 289.8,17 291.4,21.2 291.6,22.6 292,23 292.8,26.4 293.4,27.6 293.4,28.2 292.8,28.6 285.2,28.6 284.6,28 285,27.4 285.2,26 285.6,25.6 285.8,24.2 286.2,23.8 286.4,22.4 286.8,21.8 288.2,17ZM232.6,10.8 232.2,11.4 232.2,13.2 232.6,14 235.4,16.4 235.8,17.8 235.8,36.4 235,38.2 233.2,39.4 232.2,40.8 232.2,42.6 232.8,43.6 233.8,44.2 248.2,44.2 249.2,43.6 249.8,42.4 249.8,41 249.4,40 248,38.4 247.2,37 247.2,32.8 247.8,32.2 251.4,32.4 251.8,32.8 254,38.2 254,39.4 253.2,40.8 253.2,42.8 254.6,44.2 267.4,44.2 268.8,43.2 269,42.6 268.8,40.2 266,37.4 262.2,30.2 262.4,29 263.8,28.2 265.8,26.2 266.4,25.2 267,22.8 267,20.8 266.4,18.2 265.8,16.8 263.4,14 259.8,11.8 259,11.8 258.2,11.2 257.2,11.2 256,10.6 253.2,10.4 252.6,10 233.6,10ZM248.4,14.2 249.8,14.4 250.2,14.8 251,14.8 252,15.4 253.6,17 255,20 255,23.6 254.2,25.8 252.2,27.8 249.6,28.6 247.8,28.4 247.2,27.4 247.2,15.4 247.4,14.8ZM122.8,10 121.6,11.2 121.4,13.2 121.8,14.2 123.8,15.6 124.8,17.2 124.8,37 124.2,38 121.6,40.2 121.4,41 121.6,43 122,43.6 123,44.2 138.8,44.2 139.8,43.6 140.4,42.6 140.4,40.8 139.2,39.4 137.8,38.8 136.6,37.6 136.4,33.8 137,33.4 138.6,33.6 145.6,33.4 149,32.2 151.6,30.4 153.6,27.8 154.4,25.4 154.6,22 154.2,19 153.6,17.6 151.8,15 150,13.4 147.2,11.8 146.6,11.8 145.8,11.2 145,11.2 143.8,10.6 142,10.6 140.4,10ZM137.2,14.8 138.4,15 140.4,16 142,17.6 143.4,20.8 143.4,24.2 142.6,26.4 141,28.4 139.6,29.2 138.4,29.2 137.6,29.6 136.8,29.4 136.4,28.8 136.4,15.2ZM197.4,9.4 196.4,10.4 195.6,12 195.4,13.8 195,14.4 194.8,16.4 194.4,17 194,20 194.6,21.4 195.4,22 197.4,22 198,21.6 199.2,19.8 200,17.8 202,15.6 204.8,15.4 205.2,16 205.2,37 205,37.6 203.4,39.2 202.8,39.4 202,40.6 202.2,43.2 203.6,44.2 218.4,44.2 219.6,43.6 220.2,42.4 220.2,41 219.6,39.8 218.2,38.8 216.8,37 216.8,15.8 217.4,15.4 219.6,15.4 220.8,16.2 221.8,17.4 223.2,20.6 224.6,22 226.4,22 227.4,21.4 228,20.4 228,18.6 227.6,17.8 227.4,16 227,15.4 226.4,12.2 225.6,10.4 224.6,9.4 223.2,9.2 220.4,9.4 219.2,10 203,10 201.6,9.4 199.6,9.4 199.4,9.2ZM186.6,9.8 186,9.4 184.2,9.2 184,9.4 182,9.4 180.6,10 160.6,10 159.6,10.6 159,11.6 159,13.2 159.4,14 160.4,15 161.6,15.6 162.6,17 162.6,37 162.4,37.6 161.2,38.8 160.8,38.8 159.4,40 159,41 159,42.4 159.6,43.6 160.8,44.2 181.8,44.2 183,44.8 187,44.8 188,43.8 189,41.6 189,40.8 189.6,39.6 189.6,38.8 190.4,36.4 190.4,34.4 189.6,33.4 188.2,32.8 186.8,33.2 186,34 184.8,36.4 183.2,38.2 182.4,38.8 181.6,38.8 180,39.4 178.2,39.4 177,38.8 176.4,38.8 174.8,37.2 174.2,35.8 174.2,29.6 174.8,29.2 179,29.2 180.2,30 182.4,32.2 183.8,32.2 184.8,31.6 185.2,30.8 185.2,29.2 184.8,28.2 184.8,27.2 184.4,26.6 183.6,22.4 183,21.4 182.2,20.8 180.6,20.8 179.4,22.2 179.4,22.8 178.8,23.8 177.6,24.8 175.4,25 174.2,24.4 174.2,15.2 174.8,14.8 180,14.8 181.8,15.4 183,16.4 185.6,20.4 186.2,20.8 187.8,20.8 189,20.2 189.6,19.4 189.6,17.6 189.2,17 187.8,11.8Z"/><path fill="#8B4A1C" fill-rule="evenodd" d="M325.8,57.8 325.6,58.2 325.6,67.4 326.4,67.6 326.6,67.4 326.6,58.2 326.4,57.8ZM280.2,57.8 280,58.2 280,67.4 280.2,67.6 285.6,67.6 285.6,66.8 281.8,66.8 281,66.2 281,58.2 280.8,57.8ZM234,57.8 233.8,58.2 233.8,67.4 234,67.6 239.4,67.6 239.6,67.4 239.4,66.8 235.6,66.8 234.8,66.2 234.8,63.4 235.2,63 239,62.6 238.8,62.2 235,62 234.8,61.8 234.8,59 235.4,58.6 239.4,58.6 239.4,57.8ZM197.6,57.8 197.4,58 197.4,67.6 203,67.6 203.2,67.4 203,66.8 199,66.8 198.4,66 198.4,63.6 198.8,63 202.6,62.6 202.4,62.2 198.6,62 198.4,61.8 198.4,59 199,58.6 203,58.6 203,58 202.8,57.8ZM181.8,57.8 181.8,65.4 182.4,66.4 184,67.6 187.2,67.6 189,65.8 189.2,58 188.4,57.8 188.4,64.8 188.2,65.4 187.2,66.4 186,67 184.8,67 183.8,66.4 182.6,64.8 182.6,58.2 182.4,57.8ZM135.8,57.8 135.6,58.2 135.6,67.4 135.8,67.6 141.2,67.6 141.4,67.4 141.2,66.8 137.2,66.8 136.8,66.2 136.8,58.2 136.6,57.8ZM121.8,57.8 121.6,58.2 121.6,67.4 121.8,67.6 126,67.6 127.2,67 127.8,66.4 128.2,65.2 128,64 127,62.8 127,62 127.8,60.8 127.8,59.6 127.4,58.8 126.6,58ZM122.6,63.2 123.2,62.8 126,63 127.2,64.2 127,65.8 126.4,66.4 125.4,66.8 123,66.6 122.6,66.2ZM122.6,59 123.8,58.4 125.8,58.6 126.8,59.6 127,60.6 126.6,61.4 125.6,62.2 123.2,62.2 122.6,61.8ZM369.6,57.6 368.4,58 367.4,59 367.2,61.2 368,62.2 369,62.8 370,62.8 371,63.4 371.6,63.4 372.6,64.4 372.8,65.4 372.6,66 371.2,67 369.6,67 368,65.8 367,65.8 367,66.2 368.8,67.6 372,67.6 373.4,66.4 373.8,65.6 373.8,64.8 373.2,63.4 371.2,62.2 369.4,62 368.2,61 368,60 369,58.6 370.4,58.4 371.6,58.6 372.6,59.6 373,59.6 373.4,59 372.6,58 371.8,58 371,57.6ZM336.8,58 335.4,59.2 334.6,60.6 334.2,62.8 334.8,65.2 336.4,67 336.8,67 337.4,67.6 340.6,67.6 342.4,66.4 343.2,65.4 342.2,65.2 341,66.4 339.6,67 338.4,67 336.8,66.2 335.4,64.4 335.4,61 336,60 337.6,58.6 340.4,58.6 342.4,60.2 343,59.6 341.2,58 340.4,58 339.8,57.6 338.2,57.6 337.6,58ZM265.4,58 263.8,59.4 262.8,61.6 262.8,63.8 264,66.2 266,67.6 269.4,67.6 271.2,66.4 272.4,64.4 272.4,61 271.6,59.4 270,58 269.2,58 268.4,57.6 266.8,57.6 266.2,58ZM266.2,58.6 269.2,58.6 271,60.2 271.6,61.6 271.6,63.8 271,65.2 270,66.2 268.2,67 267,67 265.4,66.2 264.6,65.4 263.8,63.8 264,60.8 264.8,59.6ZM213.4,57.6 212.2,58 211.2,59 211,60.2 211.2,61.4 211.8,62.2 212.8,62.8 213.8,62.8 215,63.4 215.6,63.4 216.6,64.4 216.6,65.8 215,67 213.4,67 211.8,65.8 210.8,66 211.6,67 212,67 212.6,67.6 216,67.6 217.2,66.6 217.6,65.8 217.6,64.4 216.4,62.8 215,62.2 213.8,62.2 212.4,61.4 212,60.8 212,59.6 213,58.6 215.6,58.6 216.6,59.6 217.4,59.2 216.4,58 215,57.6ZM150.2,58 148.8,59.2 148,60.6 147.6,62.8 148.2,65.2 149.8,67 151,67.6 154.2,67.6 155.4,67 156.6,65.8 157.2,64.6 157.4,63.4 157.2,60.8 156.6,59.6 154.8,58 154,58 153.2,57.6 151.8,57.6 151,58ZM151,58.6 154.4,58.8 156,60.4 156.6,61.8 156.6,63.4 156,65 154.6,66.4 153.2,67 152,67 150.6,66.4 149.2,65 148.8,64.2 148.8,61 149.4,60ZM354.8,57.4 352.4,58.2 351,59.6 350.4,60.6 350.2,61.6 350.2,63.8 351,65.8 352.2,67 353.4,67.6 356.6,67.6 357.8,67 359.2,65.4 359.8,63.6 359.8,61.6 359.4,60.2 358.2,58.6 357.2,58ZM353.4,58.6 356.4,58.6 358.2,60 358.8,61.2 358.6,64.6 357,66.4 355.6,67 354.4,67 352.6,66.2 351,63.8 351.2,61 351.6,60.2ZM311.8,58 310.2,59.2 309.2,61.4 309,62.8 309.6,65.2 310.8,66.6 312.6,67.6 315.8,67.6 318,65.8 318.6,63 318.4,62.8 315.2,62.8 315,63 315.2,63.4 317.4,63.6 317.6,63.8 317.4,65 316.2,66.4 315,67 313.4,67 312,66.4 310.6,65 310.2,64.2 310.2,61 310.8,60 312.6,58.6 315.6,58.6 316.8,59.6 317.4,59.6 317.6,59 316.2,58 314.2,57.4 312.6,58ZM294.8,58 293.4,59.2 292.6,60.6 292.2,62.8 292.8,65.2 294.4,67 295.6,67.6 298.8,67.6 300,67 301.2,65.8 301.8,64.6 302,63.4 301.8,60.8 301.2,59.6 299.4,58 298.6,58 297.4,57.4ZM295.6,58.6 299,58.8 300.6,60.4 301.2,61.8 301.2,63.4 300.6,65 299.2,66.4 297.8,67 296.6,67 295.2,66.4 293.8,65 293.4,64.2 293.4,61 294,60ZM251.6,57.4 249.6,58 247.8,59.6 247.2,60.8 247,63.4 247.8,65.6 249,67 250.2,67.6 253.2,67.6 254.4,67 255.6,65.8 255.8,65.2 255.2,65 254,66.2 252.4,67 251.2,67 249.8,66.4 248.6,65.2 248,64 248,61.4 249,59.6 250,58.8 253.2,58.6 255,60.2 255.6,59.8 255,58.8 254.2,58.2ZM167,58 165.2,59.8 164.4,62.2 164.6,64 165.4,65.8 166.6,67 167.8,67.6 171,67.6 171.8,67 172.4,67 173.4,67.8 174,67.6 173.2,66.6 174.2,63.4 174,60.8 173.4,59.6 171.6,58 169.6,57.4ZM167.8,58.6 171.2,58.8 172.8,60.4 173.4,61.8 173.4,63.2 172.8,64.8 172,65.2 170.8,64.2 170.4,64.4 171.2,66 170.4,66.8 168.8,67 167.4,66.4 166,65 165.6,64.2 165.6,61 166.2,60ZM298.6,55 298,55.2 297.2,56.2 297.8,56.2 298.6,55.4Z"/></svg>
+    <h1>Supervisión de planta</h1>
+    <p>Ingresa con un usuario de operación o supervisión.</p>
+    <form id="form-login" novalidate>
+      <div class="campo"><label for="l-usuario">Usuario</label><input class="input" id="l-usuario" autocomplete="username"></div>
+      <div class="campo"><label for="l-clave">Contraseña</label><input class="input" id="l-clave" type="password" autocomplete="current-password"></div>
+      <div class="error" id="l-error" role="alert" hidden></div>
+      <button class="btn btn-primary" id="btn-login" type="submit" style="height:44px">Ingresar</button>
+    </form>
+    <div class="roles" id="roles-demo" hidden>
+      <p class="suave">Modo demostración, sin conexión a Google Sheets:</p>
+      <button class="btn" type="button" data-rol="planta">Operación</button>
+      <button class="btn" type="button" data-rol="supervisor">Supervisión</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================= PLANTA -->
+<div id="app" hidden>
+  <header class="cab">
+    <svg class="logo-marca" data-logo="marca" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 97 77" aria-hidden="true"><path fill="#C67139" fill-rule="evenodd" d="M2.8,30.2 1.6,33.2 1,36.8 1,61 2.2,66.2 4.6,70.2 7.6,73 11.2,75 15.8,76 71.2,76 75.8,75 79.2,73.2 82.4,70.2 83.6,68.6 84.8,66.2 86,61.6 86,36.2 84.8,31.4 83,28.2 80.4,25.4 76.6,23 72.8,21.8 14.2,21.8 11.4,22.6 8.2,24.2 5.2,26.8ZM68,51.6 69.2,51.4 73.4,51.6 75.6,52.8 77.2,54.6 77.8,55.8 78.2,57.4 78.2,62.2 77.8,63.8 77.2,65 75.8,66.6 73.4,68 69.6,68.2 68.2,68 66.8,67.4 64.4,65.2 63.4,62.8 63.2,57.8 63.8,55.4 65.2,53.4ZM27.8,55.8 28.4,54.6 30,52.8 32.2,51.6 33.4,51.4 53.6,51.4 54.8,51.6 57,52.8 58.6,54.6 59.2,55.8 59.6,57.4 59.6,62.2 59.2,63.8 58,65.8 57,66.8 54.8,68 53.4,68.2 34,68.2 32.2,68 30.4,67 28.6,65.2 27.8,63.8 27.4,61.8 27.4,57.8ZM13.6,51.6 14.8,51.4 19,51.6 21.2,52.8 23.2,55.4 23.8,57.4 23.6,63 23.2,63.6 23.2,64.2 22,66 19.4,67.8 17.6,68.2 13.6,68 11.8,67 10,65.2 9.2,63.8 9,62.8 9.2,55.8 9.8,54.6 11.2,53ZM45.4,35.2 45.8,33.8 47,31.8 49,30.2 51.2,29.4 72.2,29.4 74.6,30.2 77.2,32.6 78.2,35.4 78.2,40.2 77.8,42 76.8,43.6 75.2,45.2 72.8,46.2 71.6,46.4 52,46.4 50.8,46.2 48.4,45.2 46.4,43.2 45.4,40.4ZM9.2,34 10.2,32.2 11.8,30.6 12.8,30 14.8,29.4 35.8,29.4 37.6,30 39.2,31 41,33.2 41.6,35 41.6,40.8 41.2,42.2 40,44 37.6,45.8 35,46.4 15.4,46.4 14.2,46.2 11.4,44.8 9.8,43 9.2,41.8 9,40.8Z"/><path fill="#7A8A5E" d="M95,1.2 92.8,1.4 91.4,2 90.2,2 89,2.6 88,2.6 87,3.2 86.4,3.2 84.2,4.4 83.6,5 83.2,5 80.8,6.8 79,8.6 77.2,11.2 76,14 76,15 75.4,16.6 75.4,21.2 75.8,21.6 78.4,21 79.8,21 85.6,19.2 88.8,17.4 91.8,14.8 93.8,12 95,9.4 95,8.2 95.6,6.2 95.6,3 95.4,1.6Z"/></svg>
+    <div><h1>Supervisión de planta · Línea 1</h1><p>Niveles 1 y 2: el PLC controla; el MOM verifica cada etapa contra la receta y la registra.</p></div>
+    <div class="der">
+      <span class="chip sim" title="No hay planta física: las lecturas se generan en el navegador"><span class="led"></span>Sensores simulados</span>
+      <span class="chip" id="chip-conexion"><span class="led"></span><span id="txt-conexion">Google Sheets</span></span>
+      <div class="segmentado" role="group" aria-label="Velocidad de simulación" id="velocidad">
+        <button type="button" data-v="1" aria-pressed="true">×1</button><button type="button" data-v="2" aria-pressed="false">×2</button><button type="button" data-v="4" aria-pressed="false">×4</button>
+      </div>
+      <span class="chip" id="chip-usuario"></span>
+      <span class="reloj num" id="reloj" aria-label="Hora">--:--:--</span>
+      <button class="btn btn-sm btn-icon" id="btn-salir" type="button" aria-label="Cerrar sesión" title="Cerrar sesión"></button>
+    </div>
+  </header>
+
+  <div class="planta">
+    <aside class="col">
+      <section class="panel" aria-labelledby="h-ots">
+        <div class="panel-h"><h2 id="h-ots">Órdenes de trabajo</h2><button class="btn btn-sm btn-icon" id="btn-refrescar" type="button" aria-label="Actualizar órdenes" title="Actualizar"></button></div>
+        <div class="panel-b"><div class="ots" id="ots"></div></div>
+      </section>
+      <section class="panel" aria-labelledby="h-receta">
+        <div class="panel-h"><h2 id="h-receta">Receta cargada</h2></div>
+        <div class="panel-b" id="receta"><p class="vacio">Selecciona una orden de trabajo.</p></div>
+      </section>
+      <section class="panel" aria-labelledby="h-tolvas">
+        <div class="panel-h"><h2 id="h-tolvas">Tolvas de materia prima</h2></div>
+        <div class="panel-b"><div class="tolvas" id="tolvas"></div></div>
+      </section>
+    </aside>
+
+    <main class="col">
+      <section class="panel" aria-labelledby="h-linea">
+        <div class="linea-h">
+          <div class="ot-act"><small id="h-linea">Línea de producción</small><b id="ot-titulo">Sin orden cargada</b></div>
+          <div class="acciones">
+            <button class="btn btn-primary" id="btn-iniciar" type="button" disabled></button>
+            <button class="btn" id="btn-pausa" type="button" disabled></button>
+          </div>
+        </div>
+        <div id="banner"></div>
+        <div class="mimico mimico-scroll"><div class="mimico-wrap" id="mimico-wrap">
+          <svg id="mimico" viewBox="0 0 1240 330" role="img" aria-labelledby="mim-t"><title id="mim-t">Diagrama de la línea: dosificación, fundición, mezclado, moldeado, curado térmico, desmolde y almacén.</title></svg>
+        </div></div>
+        <div class="pasos" id="pasos"></div>
+      </section>
+
+      <section class="kpis">
+        <div class="panel kpi"><small>Etapa actual</small><b id="k-etapa">En espera</b><span id="k-etapa-s">Línea detenida</span></div>
+        <div class="panel kpi"><small>Cronómetro de etapa</small><b class="num" id="k-crono">00:00</b><span id="k-crono-s">min:seg</span></div>
+        <div class="panel kpi"><small>Variable principal</small><b class="num" id="k-var">—</b><span id="k-var-s">—</span></div>
+        <div class="panel kpi"><small>Tiempo del lote</small><b class="num" id="k-lote">00:00</b><span id="k-lote-s">Simulación acelerada</span></div>
+      </section>
+
+      <section class="fila3">
+        <div class="panel"><div class="panel-h"><h2>Variables de proceso</h2></div><div class="panel-b" id="analogos"></div></div>
+        <div class="panel tendencia"><div class="panel-h"><h2 id="t-titulo">Tendencia</h2><span class="mono" style="font-size:12px;color:var(--ink-3)" id="t-rango"></span></div><div class="panel-b"><svg id="tendencia" viewBox="0 0 420 300" role="img" aria-label="Tendencia de la variable principal"></svg></div></div>
+        <div class="panel"><div class="panel-h"><h2>Alarmas y eventos</h2><button class="btn btn-sm" id="btn-reconocer" type="button" disabled>Reconocer</button></div><div class="panel-b"><ul class="alarmas" id="alarmas" aria-live="polite"></ul></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* =========================================================================
+   PETRA · Supervisión de planta (VISTA + simulador de niveles 1 y 2)
+   - Las lecturas de sensores son simuladas en el navegador.
+   - Al terminar cada etapa se envían al MOM (registrarEtapaAPI), que verifica
+     contra la receta y los rangos, y responde conforme o con la acción.
+   Íconos: Lucide (licencia ISC).
+   ========================================================================= */
+(function () {
+'use strict';
+const ICONOS = /*@ICONOS*/{"circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","info":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" /> <polyline points=\"16 17 21 12 16 7\" /> <line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\" />","octagon-alert":"<path d=\"M12 16h.01\" /> <path d=\"M12 8v4\" /> <path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\" />","package-check":"<path d=\"m16 16 2 2 4-4\" /> <path d=\"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14\" /> <path d=\"m7.5 4.27 9 5.15\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"12\" />","pause":"<rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\" /> <rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\" />","play":"<polygon points=\"6 3 20 12 6 21 6 3\" />","recycle":"<path d=\"M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5\" /> <path d=\"M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12\" /> <path d=\"m14 16-3 3 3 3\" /> <path d=\"M8.293 13.596 7.196 9.5 3.1 10.598\" /> <path d=\"m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843\" /> <path d=\"m13.378 9.633 4.096 1.098 1.097-4.096\" />","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />"};
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ico = (n, c) => '<svg class="ico ' + (c || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONOS[n] || '') + '</svg>';
+const n0 = v => Number(v) || 0;
+const nf = (v, d) => n0(v).toLocaleString('es-CO', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+const mmss = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const hora = () => new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const ruido = a => (Math.random() * 2 - 1) * a;
+let CFG = {}; try { CFG = JSON.parse($('#petra-config').textContent) || {}; } catch (e) { CFG = {}; }
+const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const API_URL = typeof CFG.api === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(CFG.api) ? CFG.api : '';
+const LIVE = !!(GAS || API_URL);
+const REDUCIDO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ------------------------------------------------------------ etapas ---- */
+const ETAPAS = [
+  { id: 'dosificacion', nombre: 'Dosificación', corto: 'Dosificación', cx: 95, dur: 8, tag: 'WT-101', vp: 'Masa dosificada', u: 'kg',
+    fallas: [{ id: 'pesaje', txt: 'Error de pesaje', tipo: 'desvio' }] },
+  { id: 'fundicion', nombre: 'Fundición', corto: 'Fundición', cx: 270, dur: 10, tag: 'TT-101', vp: 'Temperatura de fundición', u: '°C', lim: [260, 280], esc: [200, 320],
+    fallas: [{ id: 'frio', txt: 'Falla térmica < 260 °C', tipo: 'desvio' }, { id: 'sobre', txt: 'Sobretemperatura > 300 °C', tipo: 'equipo' }] },
+  { id: 'mezclado', nombre: 'Mezclado en caliente', corto: 'Mezclado', cx: 445, dur: 7, tag: 'TT-201', vp: 'Temperatura de mezcla', u: '°C', lim: [250, 280], esc: [200, 320],
+    fallas: [{ id: 'mfria', txt: 'Mezcla fría', tipo: 'desvio' }] },
+  { id: 'moldeado', nombre: 'Moldeado', corto: 'Moldeado', cx: 620, dur: 9, tag: 'PT-301', vp: 'Presión de prensa', u: 'bar', lim: [90, 130], esc: [0, 160],
+    fallas: [{ id: 'presion', txt: 'Caída de presión', tipo: 'equipo' }, { id: 'peso', txt: 'Pieza bajo peso', tipo: 'desvio' }] },
+  { id: 'curado', nombre: 'Curado térmico y enfriamiento', corto: 'Curado', cx: 795, dur: 10, tag: 'TT-401', vp: 'Temperatura del horno', u: '°C', lim: [175, 185], esc: [0, 220],
+    fallas: [{ id: 'curado', txt: 'Curado incompleto', tipo: 'desvio' }] },
+  { id: 'desmolde', nombre: 'Desmolde y etiquetado', corto: 'Desmolde', cx: 970, dur: 6, tag: 'ZT-501', vp: 'Largo de pieza', u: 'mm',
+    fallas: [{ id: 'medidas', txt: 'Medidas fuera de tolerancia', tipo: 'desvio' }] },
+  { id: 'almacen', nombre: 'Almacén (cuarentena)', corto: 'Almacén', cx: 1145, dur: 4, tag: 'Lote', vp: 'Piezas en cuarentena', u: 'und', fallas: [] }
+];
+const IDX = Object.fromEntries(ETAPAS.map((e, i) => [e.nombre, i]));
+const NOMINAL = { 'Ladrillo estructural': [262, 125, 55], 'Ladrillo decorativo': [262, 125, 55], 'Adoquín ecológico': [200, 100, 60] };
+const MATERIAL = [['PET', 'MP-PET', 'var(--teal)', '#3E7F79'], ['Escombro', 'ESC', 'var(--terra)', '#C67139'], ['Cemento', 'MP-CEM', '#A39787', '#A39787'], ['Pigmento', 'PIG', 'var(--plum)', '#7A3E62']];
+
+/* ================================================================ API */
+const Api = {
+  llamar(fn, ...args) {
+    if (!GAS) return API_URL ? porRed(fn, args) : Demo.llamar(fn, args);
+    return new Promise((res, rej) => google.script.run
+      .withSuccessHandler(r => (r && r.ok) ? res(r.data) : rej(r || { codigo: 'ERROR', error: 'Respuesta vacía' }))
+      .withFailureHandler(e => rej({ codigo: 'RED', error: 'Sin conexión con Apps Script: ' + ((e && e.message) || e) }))[fn](...args));
+  }
+};
+
+/** Transporte fuera de Apps Script (Firebase Hosting): POST en texto plano al /exec, sin cookies. */
+function porRed(fn, args) {
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', credentials: 'omit' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(() => { throw { codigo: 'RED', error: 'No se pudo contactar al servidor. Revisa tu conexión e intenta de nuevo.' }; })
+    .then(r => (r && r.ok) ? r.data : Promise.reject(r || { codigo: 'ERROR', error: 'Respuesta vacía del servidor.' }));
+}
+
+/* ============================================================ DEMO */
+const Demo = (() => {
+  const recetas = [
+    { Producto: 'Ladrillo estructural', Codigo: 'PT-EST', PET_pct: 33, Escombro_pct: 62, Escombro_tipo: 'Cerámico', Tamiz_mm: 4.75, Cemento_pct: 5, Pigmento_pct: 0, Masa_g: 3545 },
+    { Producto: 'Ladrillo decorativo', Codigo: 'PT-DEC', PET_pct: 30, Escombro_pct: 63, Escombro_tipo: 'Cerámico', Tamiz_mm: 2.36, Cemento_pct: 5, Pigmento_pct: 2, Masa_g: 3643 },
+    { Producto: 'Adoquín ecológico', Codigo: 'PT-ADO', PET_pct: 25, Escombro_pct: 68, Escombro_tipo: 'Concreto', Tamiz_mm: 9.5, Cemento_pct: 5, Pigmento_pct: 2, Masa_g: 2507 }
+  ];
+  const inventario = [
+    { Codigo: 'MP-PET', Material: 'PET', Tipo: 'MP', Stock: 4252, Reservado: 0, Minimo: 500 }, { Codigo: 'MP-ESC-CER', Material: 'Escombro cerámico', Tipo: 'MP', Stock: 9311, Reservado: 0, Minimo: 1000 },
+    { Codigo: 'MP-ESC-CON', Material: 'Escombro de concreto', Tipo: 'MP', Stock: 6858, Reservado: 0, Minimo: 1000 }, { Codigo: 'MP-CEM', Material: 'Cemento', Tipo: 'MP', Stock: 1861, Reservado: 0, Minimo: 200 },
+    { Codigo: 'MP-PIG-R', Material: 'Pigmento óxido de hierro rojo', Tipo: 'MP', Stock: 65.8, Reservado: 9.4, Minimo: 20 }, { Codigo: 'MP-PIG-N', Material: 'Pigmento óxido de hierro negro', Tipo: 'MP', Stock: 48.2, Reservado: 0, Minimo: 20 }
+  ];
+  let seq = 8, sesion = null;
+  const ordenes = [];
+  const USU = { planta: ['Operario', 'Operación de línea'], supervisor: ['Supervisor', 'Supervisión de producción'] };
+  const falla = (c, e) => ({ codigo: c, error: e });
+  function nuevaOT(prod, color, cant) {
+    const r = recetas.find(x => x.Producto === prod), m = r.Masa_g * cant / 1000, k = p => +(m * p / 100).toFixed(2);
+    const ot = { ID: 'OT-' + String(seq++).padStart(4, '0'), Pedido: 'PED-' + (1000 + seq), Producto: prod, Color: color, Cantidad: cant, PET_kg: k(r.PET_pct), Escombro_kg: k(r.Escombro_pct), Cemento_kg: k(r.Cemento_pct), Pigmento_kg: k(r.Pigmento_pct), Estado: 'Emitida', Etapa: '', Lote: '', Intento: 1 };
+    ordenes.push(ot); return ot;
+  }
+  nuevaOT('Ladrillo decorativo', 'Rojo', 60); nuevaOT('Adoquín ecológico', 'Negro', 120);
+  const dentro = (v, a, b) => v >= a && v <= b;
+  function evaluar(ot, id, x) {
+    const r = recetas.find(z => z.Producto === ot.Producto);
+    if (id === 'dosificacion') { const pares = [[x.pet, ot.PET_kg], [x.escombro, ot.Escombro_kg], [x.cemento, ot.Cemento_kg]].concat(ot.Pigmento_kg ? [[x.pigmento, ot.Pigmento_kg]] : []); return { ok: pares.every(p => Math.abs(p[0] - p[1]) <= p[1] * 0.02), punto: '¿La dosificación cumple la receta?', accion: 'Corregir el pesaje antes de fundir' }; }
+    if (id === 'fundicion') return { ok: dentro(x.temperatura, 260, 280), punto: '¿Fundido correcto?', accion: x.temperatura < 260 ? 'Ajustar temperatura: el PET no funde parejo por debajo de 260 °C' : 'Ajustar temperatura: sobre 280 °C el PET se acerca a la degradación' };
+    if (id === 'mezclado') return { ok: dentro(x.temperatura, 250, 280), punto: null, accion: 'Recalentar: el escombro enfrió el PET' };
+    if (id === 'moldeado') return { ok: dentro(x.presion, 90, 130) && dentro(x.pesoPieza, r.Masa_g * 0.85, r.Masa_g), punto: '¿Cumple la receta? (prueba en proceso)', accion: 'Retriturar la pieza y repetir el moldeo' };
+    if (id === 'curado') return { ok: Math.abs(x.temperatura - 180) <= 5 && x.minutos >= 120 && x.enfriamiento === 'aire', punto: null, accion: 'Completar el curado térmico; nunca enfriar con agua' };
+    if (id === 'desmolde') { const nom = NOMINAL[ot.Producto]; return { ok: [x.largo, x.ancho, x.alto].every((v, i) => Math.abs(v - nom[i]) <= 5), punto: 'Registro de lote', accion: 'Revisar el molde: medidas fuera de tolerancia' }; }
+    return { ok: x.piezas > 0, punto: null, accion: '' };
+  }
+  const acciones = {
+    loginAPI(u) { const x = USU[String(u).toLowerCase()]; if (!x) throw falla('CREDENCIALES', 'En el modo demostración, entra con uno de los botones de rol.'); sesion = { nombre: x[1], rol: x[0] }; return { token: 'demo.' + u, usuario: { nombre: x[1], rol: x[0], usuario: u } }; },
+    sesionAPI(t) { const x = USU[String(t).replace('demo.', '')]; if (!x) throw falla('SIN_SESION', 'Inicia sesión.'); sesion = { nombre: x[1], rol: x[0] }; return sesion; },
+    plantaAPI() {
+      if (!ordenes.some(o => o.Estado === 'Emitida' || o.Estado === 'En proceso')) nuevaOT(['Ladrillo estructural', 'Adoquín ecológico', 'Ladrillo decorativo'][seq % 3], ['', 'Rojo', 'Negro'][seq % 3] || 'Rojo', [40, 90, 60][seq % 3]);
+      return JSON.parse(JSON.stringify({ usuario: sesion, ordenes: ordenes.filter(o => o.Estado === 'Emitida' || o.Estado === 'En proceso'), inventario, recetas, eventos: [] }));
+    },
+    iniciarOTAPI(t, id) { const o = ordenes.find(x => x.ID === id); if (!o || o.Estado !== 'Emitida') throw falla('CONFLICTO', 'La orden no está emitida.'); if (ordenes.some(x => x.Estado === 'En proceso')) throw falla('CONFLICTO', 'La línea ya está procesando otra orden.'); o.Estado = 'En proceso'; o.Etapa = 'Dosificación'; return o; },
+    registrarEtapaAPI(t, id, etapa, x) {
+      const o = ordenes.find(z => z.ID === id); if (!o || o.Estado !== 'En proceso') throw falla('CONFLICTO', 'La orden no está en proceso.');
+      const i = ETAPAS.findIndex(e => e.id === etapa); if (o.Etapa !== ETAPAS[i].nombre) throw falla('CONFLICTO', 'La orden está en ' + o.Etapa + '.');
+      const ev = evaluar(o, etapa, x);
+      if (!ev.ok) return { conforme: false, accion: ev.accion, punto: ev.punto, ot: o };
+      if (etapa === 'dosificacion') ['MP-PET'].forEach(c => { const m = inventario.find(z => z.Codigo === c); m.Stock = +(m.Stock - o.PET_kg).toFixed(2); });
+      let lote = null;
+      if (etapa === 'desmolde') { const d = new Date(); lote = 'L-' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + id.replace('OT-', ''); o.Lote = lote; }
+      if (etapa === 'almacen') { o.Estado = 'Terminada'; return { conforme: true, terminada: true, lote: o.Lote, punto: ev.punto, ot: o }; }
+      o.Etapa = ETAPAS[i + 1].nombre; return { conforme: true, siguiente: ETAPAS[i + 1].id, lote, punto: ev.punto, ot: o };
+    },
+    reportarFallaAPI(t, id) { const o = ordenes.find(z => z.ID === id); if (!o) throw falla('NO_ENCONTRADO', 'No existe la orden.'); o.Estado = 'Abortada'; return o; }
+  };
+  return { llamar(fn, args) { return new Promise((res, rej) => setTimeout(() => { try { if (!acciones[fn]) throw falla('DEMO', 'No disponible en demo.'); res(acciones[fn](...args)); } catch (e) { rej(e.codigo ? e : falla('ERROR', e.message)); } }, 350 + Math.random() * 300)); } };
+})();
+
+/* ============================================================== ESTADO */
+const S = {
+  sesion: null, datos: null, otSel: null,
+  sim: { ot: null, i: -1, t: 0, corriendo: false, pausa: false, esperando: false, velocidad: 1, inicio: 0, transcurrido: 0, desvio: null, alarma: null, lote: null, hechas: [], lect: {}, hist: [], temp: 0 }
+};
+function guardarSesion(s) { try { s ? localStorage.setItem('petra.sesion', JSON.stringify(s)) : localStorage.removeItem('petra.sesion'); } catch (e) { /* bloqueado */ } }
+function leerSesion() { try { return JSON.parse(localStorage.getItem('petra.sesion') || 'null'); } catch (e) { return null; } }
+const receta = p => ((S.datos && S.datos.recetas) || []).find(r => r.Producto === p) || {};
+
+/* ============================================================ MÍMICO */
+function construirMimico() {
+  const svg = $('#mimico');
+  const Y = 150;
+  const tubos = ETAPAS.slice(0, -1).map((e, i) => {
+    const x1 = e.cx + (i === 0 ? 62 : 70), x2 = ETAPAS[i + 1].cx - 70;
+    return '<path class="tubo" d="M' + x1 + ' ' + Y + ' H' + x2 + '"/><path class="flujo" id="flujo-' + (i + 1) + '" d="M' + x1 + ' ' + Y + ' H' + x2 + '"/>';
+  }).join('');
+  const etiqueta = (e) => '<text class="nombre" x="' + e.cx + '" y="244">' + esc(e.corto) + '</text>' +
+    '<rect class="tagbox" x="' + (e.cx - 62) + '" y="254" width="124" height="44" rx="8"/>' +
+    '<text class="tag" x="' + e.cx + '" y="270">' + e.tag + '</text><text class="valor num" id="val-' + e.id + '" x="' + e.cx + '" y="290">—</text>' +
+    '<text class="estado" id="est-' + e.id + '" x="' + e.cx + '" y="318">EN ESPERA</text>' +
+    '<text class="mom-check" id="mom-' + e.id + '" x="' + e.cx + '" y="228"></text>';
+  const g = (e, cuerpo) => '<g class="eq" id="eq-' + e.id + '" data-estado="idle">' + cuerpo + etiqueta(e) + '</g>';
+  const [d, f, m, p, c, s, a] = ETAPAS;
+  // Dosificación: cuatro tolvas sobre una báscula
+  const dos = MATERIAL.map((mt, i) => {
+    const x = d.cx - 60 + i * 31;
+    return '<clipPath id="clip-t' + i + '"><path d="M' + x + ' 64 h26 v30 l-8 12 h-10 l-8 -12 Z"/></clipPath>' +
+      '<rect class="material" id="nivel-t' + i + '" x="' + x + '" y="64" width="26" height="42" fill="' + mt[3] + '" opacity=".75" clip-path="url(#clip-t' + i + ')"/>' +
+      '<path class="linea-eq" d="M' + x + ' 64 h26 v30 l-8 12 h-10 l-8 -12 Z"/><text x="' + (x + 13) + '" y="58" text-anchor="middle" style="font-size:10px;font-weight:700;fill:#72675B">' + mt[0].slice(0, 3).toUpperCase() + '</text>';
+  }).join('');
+  const bascula = '<path class="cuerpo" d="M' + (d.cx - 50) + ' 118 h100 l-16 40 h-68 Z"/><rect class="cuerpo" x="' + (d.cx - 44) + '" y="164" width="88" height="10" rx="3"/>' +
+    '<line class="linea-eq" x1="' + (d.cx - 30) + '" y1="174" x2="' + (d.cx - 30) + '" y2="188"/><line class="linea-eq" x1="' + (d.cx + 30) + '" y1="174" x2="' + (d.cx + 30) + '" y2="188"/>' +
+    '<rect class="material" id="dos-carga" x="' + (d.cx - 40) + '" y="156" width="80" height="0" fill="#C67139" opacity=".6"/>';
+  // Fundición: extrusora con bandas calefactoras y tornillo
+  const fun = '<rect class="cuerpo" x="' + (f.cx - 88) + '" y="132" width="22" height="36" rx="4"/>' +
+    '<path class="cuerpo" d="M' + (f.cx - 58) + ' 98 h28 l-6 34 h-16 Z"/>' +
+    '<rect class="cuerpo" x="' + (f.cx - 66) + '" y="132" width="136" height="36" rx="10"/>' +
+    '<rect class="fundido" x="' + (f.cx - 60) + '" y="140" width="124" height="20" rx="6"/>' +
+    '<path class="tornillo" d="M' + (f.cx - 60) + ' 150 ' + Array.from({ length: 12 }, (_, i) => 'L' + (f.cx - 55 + i * 10) + ' ' + (i % 2 ? 141 : 159)).join(' ') + '"/>' +
+    [0, 1, 2, 3].map(i => '<rect class="resistencia caliente" x="' + (f.cx - 40 + i * 28) + '" y="127" width="14" height="46" rx="3"/>').join('');
+  // Mezclado: tanque con agitador
+  const mez = '<rect class="cuerpo" x="' + (m.cx - 14) + '" y="82" width="28" height="18" rx="3"/>' +
+    '<path class="cuerpo" d="M' + (m.cx - 42) + ' 102 h84 v58 a42 30 0 0 1 -84 0 Z"/>' +
+    '<rect class="fundido" x="' + (m.cx - 38) + '" y="128" width="76" height="40" rx="10"/>' +
+    '<line class="linea-eq" x1="' + m.cx + '" y1="100" x2="' + m.cx + '" y2="170"/>' +
+    '<g class="aspas"><path d="M' + (m.cx - 26) + ' 170 h52 M' + m.cx + ' 158 v24" stroke="#554B41" stroke-width="4" stroke-linecap="round"/></g>';
+  // Moldeado: prensa hidráulica
+  const pre = '<rect class="cuerpo" x="' + (p.cx - 56) + '" y="78" width="112" height="16" rx="4"/>' +
+    '<rect class="cuerpo" x="' + (p.cx - 54) + '" y="94" width="10" height="102" rx="3"/><rect class="cuerpo" x="' + (p.cx + 44) + '" y="94" width="10" height="102" rx="3"/>' +
+    '<rect class="cuerpo" x="' + (p.cx - 12) + '" y="94" width="24" height="26" rx="3"/>' +
+    '<g class="piston"><rect x="' + (p.cx - 5) + '" y="118" width="10" height="16" fill="#8A8178"/><rect x="' + (p.cx - 36) + '" y="132" width="72" height="10" rx="2" fill="#6B5E50"/></g>' +
+    '<rect class="cuerpo" x="' + (p.cx - 38) + '" y="164" width="76" height="22" rx="3"/><rect class="fundido" x="' + (p.cx - 30) + '" y="168" width="60" height="14" rx="2"/>' +
+    '<rect x="' + (p.cx - 60) + '" y="194" width="120" height="8" rx="3" fill="#8A8178"/>';
+  // Curado térmico: horno con bandejas
+  const cur = '<rect class="cuerpo" x="' + (c.cx - 64) + '" y="92" width="128" height="104" rx="8"/>' +
+    '<rect x="' + (c.cx - 52) + '" y="104" width="104" height="62" rx="4" fill="#F4EEE6" stroke="#CFC4B4"/>' +
+    [0, 1, 2].map(r => [0, 1, 2, 3].map(k => '<rect x="' + (c.cx - 46 + k * 24) + '" y="' + (110 + r * 18) + '" width="20" height="10" rx="2" fill="#D98C57" opacity=".8"/>').join('')).join('') +
+    '<path class="resistencia caliente" d="M' + (c.cx - 50) + ' 176 ' + Array.from({ length: 10 }, (_, i) => 'l10 ' + (i % 2 ? -8 : 8)).join(' ') + '" style="fill:none;stroke:#C9B8A2;stroke-width:3"/>' +
+    '<path class="calor" d="M' + (c.cx - 24) + ' 86 q-6 -8 0 -16 q6 -8 0 -16"/><path class="calor" d="M' + c.cx + ' 86 q-6 -8 0 -16 q6 -8 0 -16"/><path class="calor" d="M' + (c.cx + 24) + ' 86 q-6 -8 0 -16 q6 -8 0 -16"/>';
+  // Desmolde y etiquetado: banda transportadora + etiquetadora
+  const des = '<rect class="cuerpo" x="' + (s.cx - 66) + '" y="168" width="132" height="14" rx="7"/>' +
+    [0, 1, 2, 3, 4].map(i => '<circle cx="' + (s.cx - 52 + i * 26) + '" cy="175" r="4" fill="#B3A897"/>').join('') +
+    '<g class="banda-mov">' + [0, 1, 2].map(i => '<rect x="' + (s.cx - 50 + i * 36) + '" y="150" width="28" height="16" rx="2" fill="#D98C57"/>').join('') + '</g>' +
+    '<rect class="cuerpo" x="' + (s.cx + 4) + '" y="96" width="44" height="36" rx="5"/><rect x="' + (s.cx + 12) + '" y="104" width="28" height="10" rx="2" fill="#fff" stroke="#CFC4B4"/>' +
+    '<line class="linea-eq" x1="' + (s.cx + 26) + '" y1="132" x2="' + (s.cx + 26) + '" y2="146"/>' +
+    '<text id="etq-lote" x="' + (s.cx + 26) + '" y="112" text-anchor="middle" style="font:600 6px JetBrains Mono,monospace;fill:#2B2620"></text>';
+  // Almacén: estiba en cuarentena
+  const alm = '<rect class="cuerpo" x="' + (a.cx - 58) + '" y="186" width="116" height="10" rx="2"/>' +
+    '<g id="estiba">' + Array.from({ length: 15 }, (_, i) => { const r = Math.floor(i / 5), k = i % 5; return '<rect class="ladrillo-est" data-i="' + i + '" x="' + (a.cx - 54 + k * 22) + '" y="' + (170 - r * 16) + '" width="20" height="14" rx="2" fill="#D98C57" opacity="0"/>'; }).join('') + '</g>' +
+    '<rect x="' + (a.cx - 44) + '" y="98" width="88" height="18" rx="4" fill="#F3E7EF" stroke="#D8B9CB"/><text x="' + a.cx + '" y="111" text-anchor="middle" style="font-size:10px;font-weight:700;fill:#7A3E62;letter-spacing:.06em">CUARENTENA</text>';
+  svg.insertAdjacentHTML('beforeend', tubos + g(d, dos + bascula) + g(f, fun) + g(m, mez) + g(p, pre) + g(c, cur) + g(s, des) + g(a, alm));
+  // botones de falla contextuales (solo visibles en el equipo activo)
+  const wrap = $('#mimico-wrap');
+  ETAPAS.forEach(e => {
+    if (!e.fallas.length) return;
+    const div = document.createElement('div');
+    div.className = 'falla-btns'; div.id = 'fallas-' + e.id; div.hidden = true;
+    div.style.left = (e.cx / 1240 * 100) + '%'; div.style.top = '1.5%';
+    div.innerHTML = e.fallas.map(fx => '<button type="button" class="falla-btn ' + fx.tipo + '" data-falla="' + fx.id + '" data-tipo="' + fx.tipo + '" data-etapa="' + e.id + '" title="Simular: ' + esc(fx.txt) + '">' + ico(fx.tipo === 'equipo' ? 'octagon-alert' : 'triangle-alert') + esc(fx.txt) + '</button>').join('');
+    wrap.appendChild(div);
+  });
+  $('#pasos').innerHTML = ETAPAS.map((e, i) => '<div class="paso" id="paso-' + i + '"><i></i><b>' + esc(e.corto) + '</b><span id="paso-t-' + i + '">—</span></div>').join('');
+}
+
+/* ================================================== SIMULACIÓN (PLC) */
+function lecturas(e, p) {
+  const sim = S.sim, ot = sim.ot, r = receta(ot.Producto), L = sim.lect, dv = sim.desvio;
+  if (e.id === 'dosificacion') {
+    const comp = [['pet', ot.PET_kg], ['escombro', ot.Escombro_kg], ['cemento', ot.Cemento_kg], ['pigmento', ot.Pigmento_kg]].filter(c => c[1] > 0);
+    comp.forEach((c, k) => {
+      const q = Math.min(1, Math.max(0, (p - k / comp.length) * comp.length));
+      const factor = dv === 'pesaje' && c[0] === 'pet' ? 1.07 : 1;
+      L[c[0]] = c[1] * q * factor * (q >= 1 ? 1 + ruido(0.004) : 1);
+    });
+    if (!ot.Pigmento_kg) L.pigmento = 0;
+    L.total = comp.reduce((s, c) => s + (L[c[0]] || 0), 0);
+    return { v: L.total, txt: nf(L.total, 1) + ' kg', sub: 'objetivo ' + nf(comp.reduce((s, c) => s + c[1], 0), 1) + ' kg' };
+  }
+  if (e.id === 'fundicion') {
+    const objetivo = dv === 'frio' ? 247 : 270;
+    sim.temp = sim.temp || 190;
+    sim.temp += (objetivo - sim.temp) * (dv === 'frio' ? 0.08 : 0.16) * S.sim.velocidad + ruido(0.9);
+    L.temperatura = sim.temp; L.rpm = 42 + ruido(1.2); L.minutos = 35 * p;
+    return { v: L.temperatura, txt: nf(L.temperatura, 1) + ' °C', sub: 'SP 270 °C · PID' };
+  }
+  if (e.id === 'mezclado') {
+    const objetivo = dv === 'mfria' ? 236 : 263;
+    sim.temp = sim.temp || 268;
+    sim.temp += (objetivo - sim.temp) * 0.2 * S.sim.velocidad + ruido(0.8);
+    L.temperatura = sim.temp; L.minutos = 12 * p;
+    return { v: L.temperatura, txt: nf(L.temperatura, 1) + ' °C', sub: 'PET fundido + escombro precalentado' };
+  }
+  if (e.id === 'moldeado') {
+    const pico = 116 + ruido(2.5), ciclo = Math.abs(Math.sin(p * Math.PI * 7));
+    L.presionInst = pico * ciclo; L.presion = Math.max(L.presion || 0, pico * 0.99);
+    L.pesoPieza = r.Masa_g * (dv === 'peso' ? 0.79 : 0.93) * (1 + ruido(0.004)); L.temperaturaMolde = 150 + ruido(2);
+    return { v: L.presionInst, txt: nf(L.presionInst, 0) + ' bar', sub: 'pieza ' + nf(L.pesoPieza, 0) + ' g' };
+  }
+  if (e.id === 'curado') {
+    const calent = Math.min(1, p / 0.72);
+    L.minutos = (dv === 'curado' ? 92 : 120) * calent;
+    if (p < 0.72) { L.tempHorno = 30 + 150 * Math.min(1, p / 0.18) + ruido(0.6); L.temperatura = Math.min(180 + ruido(0.4), L.tempHorno); }
+    else { L.tempHorno = 180 - 135 * ((p - 0.72) / 0.28) + ruido(0.5); }
+    L.enfriamiento = 'aire';
+    return { v: L.tempHorno, txt: nf(L.tempHorno, 1) + ' °C', sub: p < 0.72 ? 'curado ' + nf(L.minutos, 0) + ' / 120 min' : 'enfriamiento lento al aire' };
+  }
+  if (e.id === 'desmolde') {
+    const nom = NOMINAL[ot.Producto] || [262, 125, 55];
+    L.largo = nom[0] + (dv === 'medidas' ? 8.5 : ruido(0.6)); L.ancho = nom[1] + ruido(0.5); L.alto = nom[2] + ruido(0.4);
+    return { v: L.largo, txt: nf(L.largo, 1) + ' mm', sub: nf(L.ancho, 1) + ' × ' + nf(L.alto, 1) + ' mm' };
+  }
+  L.piezas = Math.round(ot.Cantidad * p);
+  return { v: L.piezas, txt: nf(L.piezas) + ' und', sub: 'de ' + nf(ot.Cantidad) + ' und' };
+}
+
+function payload(e) {
+  const L = S.sim.lect, r2 = v => Math.round(v * 100) / 100;
+  switch (e.id) {
+    case 'dosificacion': return { pet: r2(L.pet || 0), escombro: r2(L.escombro || 0), cemento: r2(L.cemento || 0), pigmento: r2(L.pigmento || 0) };
+    case 'fundicion': return { temperatura: r2(L.temperatura), rpm: r2(L.rpm), minutos: 35 };
+    case 'mezclado': return { temperatura: r2(L.temperatura), minutos: 12 };
+    case 'moldeado': return { presion: r2(L.presion), pesoPieza: r2(L.pesoPieza), temperaturaMolde: r2(L.temperaturaMolde) };
+    case 'curado': return { temperatura: r2(L.temperatura || 180), minutos: r2(L.minutos), enfriamiento: 'aire' };
+    case 'desmolde': return { largo: r2(L.largo), ancho: r2(L.ancho), alto: r2(L.alto) };
+    default: return { piezas: S.sim.ot.Cantidad };
+  }
+}
+
+let ultimo = performance.now();
+function tick() {
+  const ahora = performance.now();
+  const dt = Math.min(1.2, (ahora - ultimo) / 1000); ultimo = ahora;
+  const sim = S.sim;
+  if (sim.corriendo && !sim.pausa && !sim.esperando && !sim.alarma) {
+    sim.transcurrido += dt * sim.velocidad;
+    sim.t += dt * sim.velocidad;
+    const e = ETAPAS[sim.i];
+    const p = Math.min(1, sim.t / e.dur);
+    const r = lecturas(e, p);
+    sim.ultimo = r;
+    if (!tick.acum || ahora - tick.acum > 220) { tick.acum = ahora; muestra(e, r); pintarEtapa(e, p, r); }
+    if (p >= 1) terminarEtapa(e);
+  }
+  $('#k-lote').textContent = mmss(sim.transcurrido);
+}
+
+function muestra(e, r) {
+  const h = S.sim.hist;
+  h.push({ e: e.id, v: r.v });
+  if (h.length > 120) h.shift();
+  // alarma de proceso (ISA-18.2): se registra una vez al salir de rango
+  if (e.lim && (r.v < e.lim[0] - 1 || r.v > e.lim[1] + 1) && S.sim.t > e.dur * 0.45 && !S.sim.avisado && !(e.id === 'curado' && S.sim.t / e.dur > 0.72)) {
+    S.sim.avisado = true;
+    alarma('alta', e.tag + ' ' + (r.v < e.lim[0] ? 'bajo' : 'alto') + ' · ' + r.txt, e.vp + ' fuera de ' + e.lim[0] + '–' + e.lim[1] + ' ' + e.u, true);
+    eqEstado(e, 'warn');
+  }
+}
+
+async function terminarEtapa(e) {
+  const sim = S.sim;
+  sim.esperando = true;
+  ocultarFallas();
+  $('#est-' + e.id).textContent = 'MOM VERIFICANDO…';
+  try {
+    const res = await Api.llamar('registrarEtapaAPI', S.sesion.token, sim.ot.ID, e.id, payload(e));
+    sim.esperando = false;
+    if (!res.conforme) {
+      sim.alarma = { tipo: 'desvio', e, accion: res.accion || 'Revisar la etapa' };
+      eqEstado(e, 'alarm', true);
+      $('#mom-' + e.id).textContent = '◆ MOM: NO CONFORME'; $('#mom-' + e.id).classList.add('no');
+      alarma('media', 'MOM · ' + (res.punto || e.nombre) + ' → No', res.accion || '', true);
+      banner();
+      return;
+    }
+    sim.hechas[sim.i] = true;
+    eqEstado(e, 'done');
+    $('#mom-' + e.id).textContent = res.punto ? '◆ MOM: CONFORME' : '';
+    $('#mom-' + e.id).classList.remove('no');
+    $('#est-' + e.id).textContent = 'COMPLETA';
+    $('#paso-' + sim.i).className = 'paso hecho';
+    evento('ok', e.nombre + ' completada', (res.punto ? res.punto + ' → Sí · ' : '') + resumen(e));
+    if (res.lote) { sim.lote = res.lote; $('#etq-lote').textContent = res.lote; }
+    if (res.terminada) return terminarOT(res);
+    sim.i++; sim.t = 0; sim.desvio = null; sim.avisado = false; sim.temp = sim.i === 2 ? 268 : 0; sim.lect = {};
+    entrarEtapa();
+  } catch (err) {
+    sim.esperando = false; sim.pausa = true; pintarControles();
+    toast(err.error || 'No se pudo registrar la etapa.', 'error');
+    evento('info', 'Registro pendiente · ' + e.nombre, 'Reanuda para reintentar el envío al MOM.');
+    sim.t = e.dur - 0.01;
+  }
+}
+
+function resumen(e) {
+  const x = payload(e);
+  if (e.id === 'dosificacion') return 'PET ' + nf(x.pet, 1) + ' kg · escombro ' + nf(x.escombro, 1) + ' kg · cemento ' + nf(x.cemento, 1) + ' kg' + (x.pigmento ? ' · pigmento ' + nf(x.pigmento, 1) + ' kg' : '');
+  if (e.id === 'fundicion') return nf(x.temperatura, 1) + ' °C';
+  if (e.id === 'mezclado') return nf(x.temperatura, 1) + ' °C';
+  if (e.id === 'moldeado') return nf(x.presion, 0) + ' bar · ' + nf(x.pesoPieza, 0) + ' g/pieza';
+  if (e.id === 'curado') return '180 °C · ' + nf(x.minutos, 0) + ' min · al aire';
+  if (e.id === 'desmolde') return nf(x.largo, 1) + ' × ' + nf(x.ancho, 1) + ' × ' + nf(x.alto, 1) + ' mm';
+  return nf(x.piezas) + ' und';
+}
+
+function entrarEtapa() {
+  const sim = S.sim, e = ETAPAS[sim.i];
+  ETAPAS.forEach((x, k) => {
+    $('#fallas-' + x.id) && ($('#fallas-' + x.id).hidden = !(k === sim.i && sim.corriendo));
+    const fl = $('#flujo-' + k); if (fl) fl.classList.toggle('on', k === sim.i && sim.corriendo);
+  });
+  eqEstado(e, 'run');
+  $('#est-' + e.id).textContent = 'EN MARCHA';
+  $('#paso-' + sim.i).className = 'paso activo';
+  $('#t-titulo').textContent = e.vp;
+  $('#t-rango').textContent = e.lim ? 'normal ' + e.lim[0] + '–' + e.lim[1] + ' ' + e.u : '';
+  evento('info', 'Inicia ' + e.nombre, sim.ot.ID + ' · ' + e.tag);
+  pintarAnalogos();
+}
+
+function eqEstado(e, est, parpadea) {
+  const g = $('#eq-' + e.id); if (!g) return;
+  g.dataset.estado = est;
+  g.classList.toggle('parpadea', !!parpadea);
+  if (est === 'alarm') $('#est-' + e.id).textContent = 'ALARMA';
+  if (est === 'warn') $('#est-' + e.id).textContent = 'FUERA DE RANGO';
+}
+
+function terminarOT(res) {
+  const sim = S.sim;
+  sim.corriendo = false;
+  ETAPAS.forEach((x, k) => { const fl = $('#flujo-' + k); if (fl) fl.classList.remove('on'); const fb = $('#fallas-' + x.id); if (fb) fb.hidden = true; });
+  evento('ok', 'Orden ' + sim.ot.ID + ' terminada', 'Lote ' + (res.lote || sim.lote || '') + ' en cuarentena: pasa a ensayos NTC 4024 en el laboratorio (MOM).');
+  $('#banner').innerHTML = '<div class="banner ok">' + ico('package-check') + '<div class="txt"><b>Lote ' + esc(res.lote || sim.lote || '') + ' en cuarentena</b><span>La orden ' + esc(sim.ot.ID) + ' terminó. El laboratorio decide si el lote se libera según NTC 4026.</span></div></div>';
+  toast('Orden ' + sim.ot.ID + ' terminada. Lote ' + (res.lote || sim.lote) + ' en cuarentena.', 'ok');
+  S.otSel = null; sim.ot = null;
+  pintarControles();
+  setTimeout(cargar, 1200);
+}
+
+/* ------------------------------------------------------------ fallas ---- */
+function inyectarFalla(btn) {
+  const sim = S.sim, e = ETAPAS[sim.i];
+  if (!sim.corriendo || sim.alarma || btn.dataset.etapa !== e.id) return;
+  const f = e.fallas.find(x => x.id === btn.dataset.falla);
+  if (f.tipo === 'desvio') {
+    sim.desvio = f.id; sim.avisado = false;
+    evento('info', 'Simulación: ' + f.txt, 'La lectura se desvía; el MOM lo detectará al cerrar la etapa.');
+    toast('Desvío simulado: ' + f.txt + '.', 'info');
+    return;
+  }
+  sim.alarma = { tipo: 'equipo', e, motivo: f.txt };
+  eqEstado(e, 'alarm', true);
+  $$('.flujo').forEach(x => x.classList.remove('on'));
+  alarma('alta', e.tag + ' · ' + f.txt, 'Disparo del equipo: la línea se detuvo.', true);
+  banner();
+}
+
+function ocultarFallas() { ETAPAS.forEach(x => { const fb = $('#fallas-' + x.id); if (fb) fb.hidden = true; }); }
+function banner() {
+  const a = S.sim.alarma, b = $('#banner');
+  if (a) ocultarFallas();
+  if (!a) { b.innerHTML = ''; return; }
+  if (a.tipo === 'equipo') {
+    b.innerHTML = '<div class="banner equipo" role="alert">' + ico('octagon-alert') + '<div class="txt"><b>Falla de equipo en ' + esc(a.e.nombre) + ': ' + esc(a.motivo) + '</b><span>La línea está detenida. La orden pasa a falla, la mezcla se retritura y vuelve a la dosificación; el pedido regresa a planeación.</span></div>' +
+      '<div class="acc"><button class="btn btn-rojo" data-accion="abortar">' + ico('recycle') + 'Reportar falla y retriturar</button></div></div>';
+  } else {
+    b.innerHTML = '<div class="banner desvio" role="alert">' + ico('triangle-alert') + '<div class="txt"><b>El MOM no aprobó ' + esc(a.e.nombre.toLowerCase()) + '</b><span>' + esc(a.accion) + '. Corrige y repite la etapa, o aborta el lote.</span></div>' +
+      '<div class="acc"><button class="btn btn-primary" data-accion="repetir">' + ico('rotate-ccw') + 'Corregir y repetir etapa</button><button class="btn" data-accion="abortar">' + ico('recycle') + 'Abortar lote</button></div></div>';
+  }
+  pintarControles();
+}
+
+async function abortar(btn) {
+  const sim = S.sim, a = sim.alarma; if (!a) return;
+  btn.classList.add('cargando');
+  try {
+    await Api.llamar('reportarFallaAPI', S.sesion.token, sim.ot.ID, a.e.id, a.tipo === 'equipo' ? a.motivo : 'Lote abortado tras desvío en ' + a.e.nombre + ': ' + a.accion);
+    evento('alta', 'Orden ' + sim.ot.ID + ' abortada', 'Retrituración: el material se reincorpora; el pedido vuelve a planeación en el MOM.');
+    toast('Orden ' + sim.ot.ID + ' abortada. Material a retrituración.', 'error');
+    reconocerTodo();
+    sim.corriendo = false; sim.alarma = null; sim.ot = null; S.otSel = null;
+    $('#banner').innerHTML = '';
+    reiniciarMimico(); pintarControles();
+    setTimeout(cargar, 900);
+  } catch (e) { toast(e.error || 'No se pudo reportar la falla.', 'error'); }
+  finally { btn.classList.remove('cargando'); }
+}
+
+function repetir() {
+  const sim = S.sim, e = sim.alarma.e;
+  sim.alarma = null; sim.desvio = null; sim.t = 0; sim.avisado = false; sim.lect = {};
+  if (e.id === 'fundicion') sim.temp = 252;
+  $('#mom-' + e.id).textContent = '';
+  evento('info', 'Corrección aplicada · ' + e.nombre, e.id === 'fundicion' ? 'PID reajustado: la temperatura vuelve a 270 °C.' : 'Se repite la etapa con los parámetros corregidos.');
+  reconocerTodo();
+  banner(); entrarEtapa(); pintarControles();
+}
+
+/* ------------------------------------------------------- alarmas/eventos */
+const REG = [];
+function alarma(prio, t, s, activa) { REG.unshift({ h: hora(), prio, t, s, activa: !!activa, rec: !activa }); pintarAlarmas(); }
+function evento(prio, t, s) { REG.unshift({ h: hora(), prio, t, s, activa: false, rec: true }); pintarAlarmas(); }
+function reconocerTodo() { REG.forEach(r => { r.rec = true; }); $$('.eq.parpadea').forEach(g => g.classList.remove('parpadea')); pintarAlarmas(); }
+function pintarAlarmas() {
+  if (REG.length > 80) REG.length = 80;
+  const simbolo = { alta: '<span class="prio alta"><span>!</span></span>', media: '<span class="prio media"></span>', info: '<span class="prio info"></span>', ok: '<span class="prio ok"></span>' };
+  $('#alarmas').innerHTML = REG.length ? REG.map(r => '<li class="' + (r.activa && !r.rec ? 'sin-reconocer' : '') + '"><time>' + r.h + '</time><div class="t">' + (simbolo[r.prio] || '') + esc(r.t) + (r.s ? '<span class="s">' + esc(r.s) + '</span>' : '') + '</div><span></span></li>').join('')
+    : '<li><time>' + hora() + '</time><div class="t">Sin alarmas. Línea en espera.</div><span></span></li>';
+  $('#btn-reconocer').disabled = !REG.some(r => r.activa && !r.rec);
+}
+
+/* ----------------------------------------------------------- pintura ---- */
+function pintarEtapa(e, p, r) {
+  $('#val-' + e.id).textContent = r.txt;
+  $('#paso-' + S.sim.i).querySelector('i').style.setProperty('--p', (p * 100).toFixed(1) + '%');
+  $('#paso-t-' + S.sim.i).textContent = mmss(S.sim.t);
+  $('#k-etapa').textContent = e.corto; $('#k-etapa-s').textContent = e.nombre === e.corto ? e.tag : e.nombre;
+  $('#k-crono').textContent = mmss(S.sim.t); $('#k-crono-s').textContent = 'de ' + mmss(e.dur) + ' · ×' + S.sim.velocidad;
+  $('#k-var').textContent = r.txt; $('#k-var-s').textContent = e.tag + ' · ' + r.sub;
+  if (e.id === 'dosificacion') {
+    const ot = S.sim.ot, L = S.sim.lect, tot = ot.PET_kg + ot.Escombro_kg + ot.Cemento_kg + ot.Pigmento_kg;
+    $('#dos-carga').setAttribute('height', (36 * Math.min(1, (L.total || 0) / tot)).toFixed(1));
+    $('#dos-carga').setAttribute('y', (156 - 36 * Math.min(1, (L.total || 0) / tot)).toFixed(1));
+  }
+  if (e.id === 'almacen') {
+    const vis = Math.round(15 * p);
+    $$('.ladrillo-est').forEach(b => b.setAttribute('opacity', +b.dataset.i < vis ? '0.9' : '0'));
+  }
+  pintarAnalogos(); pintarTendencia(e);
+}
+
+function pintarAnalogos() {
+  const sim = S.sim, L = sim.lect, ot = sim.ot, r = ot ? receta(ot.Producto) : {};
+  const act = sim.corriendo ? ETAPAS[sim.i].id : '';
+  const items = [
+    ['TT-101', 'Temperatura de fundición', act === 'fundicion' ? L.temperatura : null, '°C', [200, 320], [260, 280], 'fundicion'],
+    ['TT-201', 'Temperatura de mezcla', act === 'mezclado' ? L.temperatura : null, '°C', [200, 320], [250, 280], 'mezclado'],
+    ['PT-301', 'Presión de prensa', act === 'moldeado' ? L.presionInst : null, 'bar', [0, 160], [90, 130], 'moldeado'],
+    ['WT-302', 'Peso por pieza', act === 'moldeado' ? L.pesoPieza : null, 'g', [0, r.Masa_g ? r.Masa_g * 1.1 : 4000], r.Masa_g ? [r.Masa_g * 0.85, r.Masa_g] : [0, 0], 'moldeado'],
+    ['TT-401', 'Temperatura del horno', act === 'curado' ? L.tempHorno : null, '°C', [0, 220], [175, 185], 'curado']
+  ];
+  $('#analogos').innerHTML = items.map(x => {
+    const [a, b] = x[4], v = x[2], pos = v == null ? null : Math.min(100, Math.max(0, (v - a) / (b - a) * 100));
+    const fuera = v != null && (v < x[5][0] || v > x[5][1]) && !(x[6] === 'moldeado' && x[0] === 'PT-301') && !(x[6] === 'curado' && sim.t / ETAPAS[4].dur > 0.72);
+    return '<div class="analogo' + (v == null ? ' inactivo' : '') + (fuera ? ' fuera' : '') + '"><div class="f"><span><em>' + x[0] + '</em>' + esc(x[1]) + '</span><b class="num">' + (v == null ? '—' : nf(v, x[3] === 'g' || x[3] === 'bar' ? 0 : 1) + ' ' + x[3]) + '</b></div>' +
+      '<div class="escala"><span class="normal" style="left:' + ((x[5][0] - a) / (b - a) * 100).toFixed(1) + '%;width:' + ((x[5][1] - x[5][0]) / (b - a) * 100).toFixed(1) + '%"></span>' + (pos == null ? '' : '<span class="aguja" style="left:' + pos.toFixed(1) + '%"></span>') + '</div>' +
+      '<div class="lim"><span>' + nf(a) + '</span><span>normal ' + nf(x[5][0]) + '–' + nf(x[5][1]) + '</span><span>' + nf(b) + '</span></div></div>';
+  }).join('');
+}
+
+function pintarTendencia(e) {
+  const h = S.sim.hist.filter(x => x.e === e.id), W = 420, H = 300, pad = 30;
+  const [a, b] = e.esc || (h.length ? [Math.min(...h.map(x => x.v)) * 0.9, Math.max(...h.map(x => x.v)) * 1.1 || 1] : [0, 1]);
+  const y = v => H - 18 - (v - a) / (b - a || 1) * (H - 30);
+  const x = i => pad + i / 119 * (W - pad - 6);
+  let s = '<rect x="' + pad + '" y="6" width="' + (W - pad - 6) + '" height="' + (H - 24) + '" fill="#FBF9F6" stroke="#EFE8DD"/>';
+  if (e.lim) s += '<rect class="banda-ok" x="' + pad + '" y="' + y(e.lim[1]) + '" width="' + (W - pad - 6) + '" height="' + (y(e.lim[0]) - y(e.lim[1])) + '"/>' +
+    '<line class="lim-l" x1="' + pad + '" x2="' + (W - 6) + '" y1="' + y(e.lim[0]) + '" y2="' + y(e.lim[0]) + '"/><line class="lim-l" x1="' + pad + '" x2="' + (W - 6) + '" y1="' + y(e.lim[1]) + '" y2="' + y(e.lim[1]) + '"/>' +
+    '<text x="' + (pad - 4) + '" y="' + (y(e.lim[1]) + 4) + '" text-anchor="end">' + e.lim[1] + '</text><text x="' + (pad - 4) + '" y="' + (y(e.lim[0]) + 4) + '" text-anchor="end">' + e.lim[0] + '</text>';
+  s += '<text x="' + (pad - 4) + '" y="' + (H - 16) + '" text-anchor="end">' + nf(a) + '</text>';
+  if (h.length > 1) s += '<polyline class="serie" points="' + h.map((p, i) => x(i).toFixed(1) + ',' + Math.max(6, Math.min(H - 18, y(p.v))).toFixed(1)).join(' ') + '"/>';
+  $('#tendencia').innerHTML = s;
+}
+
+function reiniciarMimico() {
+  ETAPAS.forEach((e, k) => {
+    eqEstado(e, 'idle'); $('#est-' + e.id).textContent = 'EN ESPERA'; $('#val-' + e.id).textContent = '—'; $('#mom-' + e.id).textContent = '';
+    $('#paso-' + k).className = 'paso'; $('#paso-' + k).querySelector('i').style.setProperty('--p', '0%'); $('#paso-t-' + k).textContent = '—';
+    const fl = $('#flujo-' + k); if (fl) fl.classList.remove('on'); const fb = $('#fallas-' + e.id); if (fb) fb.hidden = true;
+  });
+  $$('.ladrillo-est').forEach(b => b.setAttribute('opacity', '0'));
+  $('#dos-carga').setAttribute('height', '0'); $('#etq-lote').textContent = '';
+  $('#k-etapa').textContent = 'En espera'; $('#k-etapa-s').textContent = 'Línea detenida'; $('#k-crono').textContent = '00:00'; $('#k-var').textContent = '—'; $('#k-var-s').textContent = '—';
+  S.sim.hist = []; pintarAnalogos(); $('#tendencia').innerHTML = ''; $('#t-titulo').textContent = 'Tendencia'; $('#t-rango').textContent = '';
+}
+
+function pintarOTs() {
+  const d = S.datos, lista = (d && d.ordenes) || [];
+  $('#ots').innerHTML = lista.length ? lista.map(o => {
+    const r = receta(o.Producto);
+    return '<button class="ot" type="button" data-ot="' + esc(o.ID) + '" aria-pressed="' + (S.otSel === o.ID) + '"' + (S.sim.corriendo ? ' disabled' : '') + '><span class="f"><b>' + esc(o.ID) + '</b><span class="estado-ot' + (o.Estado === 'En proceso' ? ' proc' : '') + '">' + esc(o.Estado) + '</span></span>' +
+      '<span>' + esc(o.Producto) + (o.Color ? ' ' + esc(o.Color.toLowerCase()) : '') + ' · <b class="num" style="font-family:inherit;font-size:13px">' + nf(o.Cantidad) + '</b> und</span>' +
+      '<span class="receta"><i class="c-pet" style="width:' + n0(r.PET_pct) + '%"></i><i class="c-esc" style="width:' + n0(r.Escombro_pct) + '%"></i><i class="c-cem" style="width:' + n0(r.Cemento_pct) + '%"></i><i class="c-pig" style="width:' + n0(r.Pigmento_pct) + '%"></i></span>' +
+      '<span>' + esc(o.Pedido) + (n0(o.Intento) > 1 ? ' · intento ' + o.Intento : '') + (o.Estado === 'En proceso' ? ' · ' + esc(o.Etapa) : '') + '</span></button>';
+  }).join('') : '<p class="vacio">No hay órdenes emitidas. El supervisor las emite desde Planeación (MOM) cuando un pedido tiene materia prima reservada.</p>';
+}
+
+function pintarReceta() {
+  const o = S.sim.ot || ((S.datos && S.datos.ordenes) || []).find(x => x.ID === S.otSel);
+  if (!o) { $('#receta').innerHTML = '<p class="vacio">Selecciona una orden de trabajo.</p>'; return; }
+  const r = receta(o.Producto);
+  const fil = [['PET', r.PET_pct + ' % · pegante', o.PET_kg, 'c-pet'], ['Escombro ' + String(r.Escombro_tipo || '').toLowerCase(), r.Escombro_pct + ' % · tamiz ≤ ' + String(r.Tamiz_mm || '').replace('.', ',') + ' mm', o.Escombro_kg, 'c-esc'], ['Cemento', r.Cemento_pct + ' % · relleno', o.Cemento_kg, 'c-cem']];
+  if (n0(o.Pigmento_kg)) fil.push(['Óxido de hierro ' + String(o.Color || '').toLowerCase(), r.Pigmento_pct + ' % · pigmento', o.Pigmento_kg, 'c-pig']);
+  $('#receta').innerHTML = '<div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px">' + fil.map(f => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="display:flex;gap:9px;align-items:center"><i class="' + f[3] + '" style="width:9px;height:9px;border-radius:3px;display:inline-block;flex:none"></i><span><b style="display:block;font-weight:600">' + esc(f[0]) + '</b><span style="font-size:12.5px;color:var(--ink-3)">' + esc(f[1]) + '</span></span></span><b class="num">' + nf(f[2], 1) + ' kg</b></div>').join('') +
+    '<div style="font-size:12.5px;color:var(--ink-3);border-top:1px dashed var(--line);padding-top:8px">0 % arena · 0 % agua · fundición 260–280 °C · curado 180 °C por 2 h · enfriamiento lento al aire</div></div>';
+}
+
+function pintarTolvas() {
+  const inv = ((S.datos && S.datos.inventario) || []).filter(m => m.Tipo === 'MP');
+  $('#tolvas').innerHTML = inv.map(m => {
+    const cap = Math.max(n0(m.Stock), n0(m.Minimo) * 4, 1), pct = Math.min(100, n0(m.Stock) / cap * 100), bajo = n0(m.Stock) - n0(m.Reservado) < n0(m.Minimo);
+    const col = /PET/.test(m.Codigo) ? 'var(--teal)' : /ESC/.test(m.Codigo) ? 'var(--terra)' : /CEM/.test(m.Codigo) ? '#A39787' : 'var(--plum)';
+    return '<div class="tolva' + (bajo ? ' baja' : '') + '"><span class="vaso"><i style="height:' + pct.toFixed(0) + '%;background:' + col + '"></i></span><div><b>' + esc(m.Material.replace('Pigmento óxido de hierro', 'Pigmento')) + '</b><span>' + nf(m.Stock, n0(m.Stock) < 100 ? 1 : 0) + ' kg</span></div></div>';
+  }).join('');
+  // niveles en el mímico
+  const nivel = (i, cod) => { const m = inv.find(x => cod.test(x.Codigo)); const el = $('#nivel-t' + i); if (!el || !m) return; const pct = Math.min(1, n0(m.Stock) / Math.max(n0(m.Stock), n0(m.Minimo) * 4, 1)); el.setAttribute('y', (106 - 42 * pct).toFixed(1)); el.setAttribute('height', (42 * pct).toFixed(1)); };
+  nivel(0, /MP-PET/); nivel(1, /ESC-CER/); nivel(2, /MP-CEM/); nivel(3, /PIG-R/);
+}
+
+function pintarControles() {
+  const sim = S.sim, bi = $('#btn-iniciar'), bp = $('#btn-pausa');
+  const o = sim.ot || ((S.datos && S.datos.ordenes) || []).find(x => x.ID === S.otSel);
+  $('#ot-titulo').textContent = o ? o.ID + ' · ' + o.Producto + (o.Color ? ' ' + o.Color.toLowerCase() : '') + ' × ' + nf(o.Cantidad) : 'Sin orden cargada';
+  bi.disabled = !o || sim.corriendo;
+  bi.innerHTML = ico('play') + (o && o.Estado === 'En proceso' && !sim.corriendo ? 'Retomar orden' : 'Cargar receta e iniciar');
+  bp.disabled = !sim.corriendo || !!sim.alarma;
+  bp.innerHTML = sim.pausa ? ico('play') + 'Continuar' : ico('pause') + 'Pausar';
+  pintarOTs(); pintarReceta();
+}
+
+/* ------------------------------------------------------------ acciones -- */
+async function iniciar() {
+  const o = ((S.datos && S.datos.ordenes) || []).find(x => x.ID === S.otSel); if (!o) return;
+  const b = $('#btn-iniciar'); b.classList.add('cargando');
+  try {
+    let ot = o;
+    if (o.Estado === 'Emitida') ot = await Api.llamar('iniciarOTAPI', S.sesion.token, o.ID);
+    S.datos.ordenes = S.datos.ordenes.map(x => x.ID === ot.ID ? ot : x);
+    const sim = S.sim;
+    Object.assign(sim, { ot, i: Math.max(0, IDX[ot.Etapa] || 0), t: 0, corriendo: true, pausa: false, esperando: false, transcurrido: 0, desvio: null, alarma: null, lote: ot.Lote || null, hechas: [], lect: {}, hist: [], temp: 0, avisado: false });
+    reiniciarMimico();
+    for (let k = 0; k < sim.i; k++) { eqEstado(ETAPAS[k], 'done'); $('#est-' + ETAPAS[k].id).textContent = 'COMPLETA'; $('#paso-' + k).className = 'paso hecho'; }
+    $('#banner').innerHTML = '';
+    evento('info', (o.Estado === 'Emitida' ? 'Receta cargada · ' : 'Orden retomada · ') + ot.ID, ot.Producto + ' × ' + nf(ot.Cantidad) + ' und');
+    entrarEtapa(); pintarControles();
+  } catch (e) { toast(e.error || 'No se pudo iniciar.', 'error'); }
+  finally { b.classList.remove('cargando'); }
+}
+
+async function cargar() {
+  const b = $('#btn-refrescar'); b.classList.add('cargando');
+  try {
+    S.datos = await Api.llamar('plantaAPI', S.sesion.token);
+    if (!S.sim.corriendo) {
+      const enProc = S.datos.ordenes.find(o => o.Estado === 'En proceso');
+      if (!S.otSel || !S.datos.ordenes.some(o => o.ID === S.otSel)) S.otSel = (enProc || S.datos.ordenes[0] || {}).ID || null;
+    }
+    (S.datos.eventos || []).slice(-6).forEach(ev => { if (!cargar.vistos) cargar.vistos = new Set(); const k = ev.Inicio + ev.Etapa; if (cargar.vistos.has(k)) return; cargar.vistos.add(k); });
+    pintarTolvas(); pintarControles();
+  } catch (e) { if (e.codigo === 'SIN_SESION' || e.codigo === 'SESION_EXPIRADA') return salir(e.error); toast(e.error || 'No se pudieron leer las órdenes.', 'error'); }
+  finally { b.classList.remove('cargando'); }
+}
+
+function toast(msg, tipo) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.innerHTML = ico(tipo === 'error' ? 'circle-alert' : tipo === 'info' ? 'info' : 'circle-check') + '<div></div>';
+  t.lastChild.textContent = msg; $('#toasts').appendChild(t);
+  requestAnimationFrame(() => t.classList.add('ver'));
+  setTimeout(() => { t.classList.remove('ver'); setTimeout(() => t.remove(), 320); }, tipo === 'error' ? 6000 : 4000);
+}
+
+/* ------------------------------------------------------------ sesión --- */
+function entrar(s) {
+  const permitido = ['Operario', 'Supervisor', 'Gerencia'];
+  if (!permitido.includes(s.usuario.rol)) { mostrarAcceso('El rol ' + s.usuario.rol + ' no opera la planta. Usa el portal administrativo.'); return; }
+  S.sesion = s; guardarSesion(s);
+  $('#acceso').hidden = true; $('#app').hidden = false;
+  $('#chip-usuario').innerHTML = ico('user') + esc(s.usuario.nombre);
+  cargar();
+}
+function salir(msg) { guardarSesion(null); S.sesion = null; mostrarAcceso(msg); }
+function mostrarAcceso(msg) {
+  $('#app').hidden = true; $('#acceso').hidden = false;
+  const e = $('#l-error'); e.hidden = !msg; e.textContent = msg || '';
+}
+
+/* ------------------------------------------------------------ eventos --- */
+document.addEventListener('click', ev => {
+  const ot = ev.target.closest('.ot'); if (ot && !S.sim.corriendo) { S.otSel = ot.dataset.ot; pintarControles(); return; }
+  const f = ev.target.closest('.falla-btn'); if (f) return inyectarFalla(f);
+  const a = ev.target.closest('[data-accion]'); if (!a) return;
+  if (a.dataset.accion === 'abortar') abortar(a);
+  if (a.dataset.accion === 'repetir') repetir();
+});
+$('#btn-iniciar').addEventListener('click', iniciar);
+$('#btn-pausa').addEventListener('click', () => { S.sim.pausa = !S.sim.pausa; evento('info', S.sim.pausa ? 'Línea en pausa' : 'Línea reanudada', ''); $$('.flujo.on').forEach(x => x.style.animationPlayState = S.sim.pausa ? 'paused' : 'running'); pintarControles(); });
+$('#btn-refrescar').addEventListener('click', cargar);
+$('#btn-reconocer').addEventListener('click', reconocerTodo);
+$('#btn-salir').addEventListener('click', () => salir());
+$('#velocidad').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; S.sim.velocidad = +b.dataset.v; $$('#velocidad button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('#form-login').addEventListener('submit', async ev => {
+  ev.preventDefault(); const b = $('#btn-login'); b.classList.add('cargando');
+  try { entrar(await Api.llamar('loginAPI', $('#l-usuario').value.trim(), $('#l-clave').value)); } catch (e) { mostrarAcceso(e.error); }
+  finally { b.classList.remove('cargando'); }
+});
+$$('[data-rol]').forEach(b => b.addEventListener('click', async () => {
+  if (LIVE) return; // los accesos por rol solo existen en el modo demostración
+  try { entrar(await Api.llamar('loginAPI', b.dataset.rol)); } catch (e) { mostrarAcceso(e.error); }
+}));
+
+/* ------------------------------------------------------------- inicio --- */
+construirMimico();
+$('#btn-salir').innerHTML = ico('log-out');
+$('#btn-refrescar').innerHTML = ico('refresh-cw');
+pintarAlarmas(); pintarAnalogos(); pintarControles();
+if (!LIVE) { $('#roles-demo').hidden = false; $('#txt-conexion').textContent = 'Modo demo'; $('#chip-conexion').classList.add('sim'); }
+setInterval(() => { $('#reloj').textContent = hora(); }, 1000); $('#reloj').textContent = hora();
+setInterval(tick, 100);
+(async () => {
+  const s = leerSesion();
+  if (s && s.token) { try { const u = await Api.llamar('sesionAPI', s.token); s.usuario = Object.assign({}, s.usuario, { rol: u.rol, nombre: u.nombre }); entrar(s); return; } catch (e) { guardarSesion(null); } }
+  mostrarAcceso();
+})();
+})();
+</script>
+</body>
+</html>

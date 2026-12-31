@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PETRA · Bloques ecológicos</title>
+<meta name="description" content="Ladrillos y adoquines de PET reciclado y escombro, sin arena y sin agua. Cotiza, pide y rastrea tu pedido.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Zilla+Slab:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/json" id="petra-config"><?!= config ?></script>
+<style>
+/* ======================================================================
+   PETRA · Portal B2B (clientes). Una vista por opción del menú.
+   ====================================================================== */
+:root{
+  --bg:#F7F3EC; --surface:#FFFFFF; --surface-2:#FBF8F3; --surface-3:#F3EEE6; --cream:#F5EAD8;
+  --line:#E8E0D3; --line-2:#DACFBF; --ink:#2B2620; --ink-2:#554B41; --ink-3:#72675B; --ink-4:#A39787;
+  --terra:#C67139; --terra-600:#AD5E2C; --terra-700:#8E4A20; --terra-100:#F6E3D3; --terra-50:#FBF3EC;
+  --olive:#7A8A5E; --olive-700:#4D5A38; --olive-100:#E6ECDA;
+  --amber:#C9902F; --amber-700:#8A5A12; --amber-100:#FBEFD9;
+  --slate:#4F6F8C; --slate-100:#E6EEF4; --plum:#7A3E62; --plum-100:#F3E7EF; --teal:#35706B; --teal-100:#E0F0EE;
+  --red:#B3261E; --red-700:#9F2A20; --red-100:#FBE8E6;
+  --sh-1:0 1px 2px rgba(43,38,32,.06); --sh-2:0 1px 2px rgba(43,38,32,.05),0 14px 32px -14px rgba(43,38,32,.22);
+  --sh-3:0 2px 8px rgba(43,38,32,.08),0 28px 64px -16px rgba(43,38,32,.3);
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1);
+  --font:"Barlow","Segoe UI",system-ui,sans-serif; --display:"Zilla Slab",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+::selection{background:var(--terra-100);color:var(--terra-700)}
+:focus-visible{outline:3px solid rgba(198,113,57,.5);outline-offset:3px}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--terra-700);text-underline-offset:3px}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1:focus,h2:focus{outline:none}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:.9em}
+.ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.contenedor{width:100%;max-width:1200px;margin:0 auto;padding:0 24px}
+.suave{color:var(--ink-3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-weight:600;font-size:15.5px;cursor:pointer;text-decoration:none;white-space:nowrap;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .16s var(--ease-out)}
+.btn:hover{background:var(--surface-2);border-color:var(--ink-4)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--terra-600);border-color:var(--terra-600);color:#fff}
+.btn-primary:hover{background:var(--terra-700);border-color:var(--terra-700)}
+.btn-claro{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn-claro:hover{background:rgba(255,255,255,.22);border-color:#fff}
+.btn-sm{height:38px;padding:0 14px;font-size:14.5px;border-radius:10px}
+.btn.cargando{position:relative;color:transparent!important;pointer-events:none}
+.btn.cargando .ico{opacity:0}
+.btn.cargando::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:giro .6s linear infinite}
+.btn:not(.btn-primary).cargando::after{border-color:var(--line-2);border-top-color:var(--ink-2)}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+/* ------------------------------------------------------------- cabecera -- */
+.cab{position:sticky;top:0;z-index:40;background:rgba(247,243,236,.92);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
+.cab .contenedor{display:flex;align-items:center;gap:16px;height:72px}
+.cab .logo-full{width:156px;height:auto}
+.menu{display:flex;gap:2px;margin-left:auto;align-items:center}
+.menu a{position:relative;height:40px;display:inline-flex;align-items:center;padding:0 13px;border-radius:10px;color:var(--ink-2);text-decoration:none;font-weight:600;font-size:15px;transition:background-color .15s ease,color .15s ease}
+.menu a:not(.cta):hover{background:var(--surface-3);color:var(--ink)}
+.menu a[aria-current="page"]:not(.cta){color:var(--terra-700);background:var(--terra-100)}
+.menu a.cta{margin-left:8px;color:#fff}
+.menu a.cta[aria-current="page"]{box-shadow:0 0 0 3px rgba(198,113,57,.25)}
+.btn-menu{display:none;margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);align-items:center;justify-content:center;cursor:pointer}
+
+/* ---------------------------------------------------------------- vistas -- */
+main{flex:1}
+.vista{animation:entrar .32s var(--ease-out) both}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}}
+.cabeza{padding:56px 0 28px}
+.cabeza h1{font-size:clamp(34px,4vw,48px);line-height:1.08}
+.cabeza p{margin:12px 0 0;color:var(--ink-2);max-width:62ch;font-size:17.5px}
+.seccion{padding-bottom:80px}
+
+/* ---------------------------------------------------------------- inicio -- */
+.heroe{position:relative;min-height:min(78vh,680px);display:flex;align-items:flex-end;overflow:hidden;color:#fff;background:#3A2F27}
+.heroe .foto{position:absolute;inset:0;background:center 45%/cover no-repeat;transform:scale(1.04);transition:transform 1.6s var(--ease-out)}
+.heroe.listo .foto{transform:none}
+.heroe::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(38,30,24,.9) 0%,rgba(38,30,24,.7) 45%,rgba(38,30,24,.12) 82%),linear-gradient(0deg,rgba(38,30,24,.5),rgba(38,30,24,0) 45%)}
+.heroe .contenedor{position:relative;z-index:1;padding-top:96px;padding-bottom:64px}
+.heroe h1{font-size:clamp(40px,5.6vw,72px);line-height:1.02;font-weight:700;color:#FFF8EF;max-width:14ch}
+.heroe p{font-size:clamp(17px,1.6vw,20px);line-height:1.55;color:#F2E6D6;max-width:52ch;margin:22px 0 30px}
+.heroe .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.nota-foto{position:absolute;right:16px;bottom:12px;z-index:1;font-size:12px;color:rgba(255,248,239,.75)}
+.franja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--surface)}
+.franja div{padding:34px 28px;border-left:1px solid var(--line)}
+.franja div:first-child{border-left:0}
+.franja b{display:block;font-family:var(--display);font-size:30px;line-height:1.1;color:var(--ink)}
+.franja span{display:block;margin-top:8px;color:var(--ink-2);font-size:15.5px;max-width:34ch}
+.accesos{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding:56px 0 80px;align-items:stretch}
+.acceso{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.acceso h2{font-size:28px}
+.acceso p{margin:0;color:var(--ink-2)}
+.rastreo-rapido{display:flex;gap:10px;flex-wrap:wrap}
+.rastreo-rapido .input{flex:1;min-width:180px}
+.acceso.oscuro{background:#2B2620;border-color:#2B2620;color:#F5EAD8}
+.acceso.oscuro p{color:#D9CDBB}
+
+/* ------------------------------------------------------------- productos -- */
+.productos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.producto{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--sh-1);transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.producto:hover{transform:translateY(-4px);box-shadow:var(--sh-2)}.producto:hover .img img{transform:scale(1.04)}}
+.producto .img{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--surface-3)}
+.producto .img img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease-out)}
+.producto .img .ref{position:absolute;left:10px;bottom:10px;font-size:12px;font-weight:600;color:#fff;background:rgba(43,38,32,.78);padding:2px 8px;border-radius:999px}
+.producto .img .estado{position:absolute;right:12px;top:12px}
+.producto .cuerpo{padding:20px 20px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.producto h2{font-size:25px}
+.producto .uso{font-size:15px;color:var(--ink-2);margin-top:4px}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:14px}
+.specs span{color:var(--ink-3);display:block;font-size:12.5px}
+.specs b{font-weight:600}
+.criterio{font-size:13.5px;color:var(--ink-2);display:flex;gap:8px;align-items:flex-start}
+.criterio .ico{width:17px;height:17px;color:var(--olive-700);margin-top:2px}
+.precio{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:14px;border-top:1px dashed var(--line)}
+.precio b{font-size:27px;font-family:var(--display)}
+.precio small{display:block;font-size:12.5px;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--p-bg,#fff);color:var(--p-fg,var(--ink))}
+.pill .ico{width:15px;height:15px}
+.p-ok{--p-bg:var(--olive-100);--p-fg:var(--olive-700)}.p-prod{--p-bg:var(--terra-100);--p-fg:var(--terra-700)}
+.p-plum{--p-bg:var(--plum-100);--p-fg:var(--plum)}.p-slate{--p-bg:var(--slate-100);--p-fg:#3F5F7A}.p-teal{--p-bg:var(--teal-100);--p-fg:#2F6B66}.p-ink{--p-bg:#ECE7E0;--p-fg:var(--ink)}.p-neutral{--p-bg:#EFEAE3;--p-fg:#5C5248}.p-red{--p-bg:var(--red-100);--p-fg:var(--red-700)}
+.nota-precios{margin:18px 0 0;font-size:14px;color:var(--ink-3)}
+
+/* ------------------------------------------------------------------ cotizar -- */
+.pedido-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:28px;align-items:start}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh-1)}
+.paso-form{padding:24px 24px 6px}
+.paso-form + .paso-form{border-top:1px solid var(--line)}
+.paso-form h2{font-family:var(--font);font-size:19px;font-weight:700;letter-spacing:0;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.paso-form h2 .n{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
+.opciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.opcion{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 14px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);cursor:pointer;transition:border-color .15s ease,background-color .15s ease,transform .16s var(--ease-out)}
+.opcion:hover{border-color:var(--ink-4)}
+.opcion:active{transform:scale(.98)}
+.opcion[aria-checked="true"]{border-color:var(--terra-600);background:var(--terra-50);box-shadow:inset 0 0 0 1px var(--terra-600)}
+.opcion b{font-size:15px}
+.opcion span{font-size:13px;color:var(--ink-3)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-bottom:18px}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.campo.ancho{grid-column:1/-1}
+.campo label,.campo .etq{font-size:14px;font-weight:600;color:var(--ink-2)}
+.campo label small,.campo .etq small{font-weight:500;color:var(--ink-3)}
+.input{height:46px;border:1px solid var(--line-2);border-radius:12px;padding:0 14px;background:#fff;width:100%;font-size:16px;transition:border-color .15s ease,box-shadow .15s ease}
+.input:focus{outline:none;border-color:var(--terra);box-shadow:0 0 0 3px rgba(198,113,57,.18)}
+.input[aria-invalid="true"]{border-color:var(--red)}
+.error-campo{font-size:13px;color:var(--red-700)}
+.cantidad{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cantidad .input{width:160px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.rapidas{display:flex;gap:6px;flex-wrap:wrap}
+.rapidas button{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer}
+.rapidas button:hover{border-color:var(--ink-4)}
+.colores{display:flex;gap:10px}
+.color{display:flex;align-items:center;gap:9px;height:44px;padding:0 14px 0 8px;border:1px solid var(--line-2);border-radius:12px;background:#fff;cursor:pointer;font-weight:600}
+.color i{width:28px;height:28px;border-radius:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.color[aria-checked="true"]{border-color:var(--terra-600);box-shadow:inset 0 0 0 1px var(--terra-600);background:var(--terra-50)}
+.resumen{position:sticky;top:92px;overflow:hidden}
+.resumen .cab-r{display:flex;gap:14px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.resumen .cab-r img{width:64px;height:64px;border-radius:12px;object-fit:cover}
+.resumen .cab-r b{display:block;font-size:17px}
+.resumen .cab-r span{font-size:14px;color:var(--ink-3)}
+.resumen .cuerpo-r{padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px}
+.renglones{display:flex;flex-direction:column}
+.renglones div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}
+.renglones .total{border-top:1px solid var(--line-2);margin-top:6px;padding-top:12px;font-size:20px;font-weight:700}
+.renglones .total b{font-family:var(--display);font-size:28px}
+.entrega{border-radius:14px;padding:14px;background:var(--r-bg);color:var(--r-fg);display:flex;gap:12px;align-items:flex-start}
+.entrega b{display:block;font-size:15.5px}
+.entrega span{font-size:14px;color:var(--ink-2)}
+.entrega.inmediata{--r-bg:var(--olive-100);--r-fg:var(--olive-700)}.entrega.fabricacion{--r-bg:var(--terra-50);--r-fg:var(--terra-700)}.entrega.cargando{--r-bg:var(--surface-3);--r-fg:var(--ink-3)}.entrega.error{--r-bg:var(--red-100);--r-fg:var(--red-700)}
+.eco{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink-2)}
+.eco .ico{color:var(--olive-700)}
+.garantia{font-size:13px;color:var(--ink-3);margin:0}
+.error-r{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--red-100);color:var(--red-700);font-size:14.5px}
+.confirmacion{padding:28px}
+.confirmacion .ok-cab{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.confirmacion .ico-g{width:52px;height:52px;border-radius:16px;background:var(--olive-100);color:var(--olive-700);display:grid;place-items:center;flex:none}
+.confirmacion .ico-g .ico{width:28px;height:28px}
+.confirmacion h2{font-size:28px}
+.siguientes{list-style:none;margin:20px 0;padding:0;display:flex;flex-direction:column}
+.siguientes li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.siguientes li:last-child{border-bottom:0}
+.siguientes .p{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);color:var(--ink-3)}
+.siguientes .p .ico{width:16px;height:16px}
+.siguientes li.hecho .p{background:var(--olive);color:#fff}
+.siguientes b{display:block;font-size:15.5px}
+.siguientes span{font-size:14px;color:var(--ink-3)}
+
+/* ----------------------------------------------------------------- rastreo -- */
+.rastreo-caja{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.buscador{padding:24px}
+.buscador form{display:flex;flex-direction:column;gap:14px}
+.buscador .ejemplos{font-size:13.5px;color:var(--ink-3);margin:0}
+.buscador .ejemplos button{border:0;background:none;padding:0;color:var(--terra-700);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:13.5px}
+.guia{overflow:hidden}
+.guia .top{padding:22px 24px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.guia .top small{display:block;font-size:12.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
+.guia .top h2{font-size:30px;font-family:var(--mono);letter-spacing:-.02em}
+.guia .top .der{text-align:right}
+.hitos{position:relative;display:grid;grid-template-columns:repeat(6,1fr);padding:28px 24px 8px}
+.hitos .pista{position:absolute;left:calc(24px + 100%/12 - 8px);right:calc(24px + 100%/12 - 8px);top:47px;height:4px;border-radius:2px;background:var(--surface-3)}
+.hitos .pista i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--olive);transition:width 1s var(--ease-out)}
+.hito{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;z-index:1}
+.hito .bola{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--line-2);color:var(--ink-4);transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+.hito .bola .ico{width:19px;height:19px}
+.hito b{font-size:13.5px;line-height:1.2}
+.hito.hecho .bola{background:var(--olive);border-color:var(--olive);color:#fff}
+.hito.actual .bola{background:var(--terra-600);border-color:var(--terra-600);color:#fff;box-shadow:0 0 0 6px rgba(198,113,57,.16)}
+.hito.pendiente b{color:var(--ink-3)}
+.detalle{padding:18px 24px 24px}
+.detalle h3{margin:20px 0 12px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);font-family:var(--font)}
+.explica{margin:6px 0 0;font-size:16px}
+.datos-guia{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.progreso{margin-top:14px}
+.progreso .barra{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden;margin-top:8px}
+.progreso .barra i{display:block;height:100%;background:var(--terra);border-radius:99px;transition:width .8s var(--ease-out)}
+.eventos{list-style:none;margin:0;padding:0}
+.eventos li{position:relative;display:grid;grid-template-columns:118px 18px minmax(0,1fr);gap:12px;padding-bottom:16px}
+.eventos li::before{content:"";position:absolute;left:138px;top:18px;bottom:0;width:2px;background:var(--line)}
+.eventos li:last-child::before{display:none}
+.eventos time{font-size:13px;color:var(--ink-3);text-align:right;padding-top:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eventos .p{width:12px;height:12px;border-radius:50%;margin:4px 3px 0;background:var(--olive);box-shadow:0 0 0 4px var(--surface)}
+.eventos li:first-child .p{background:var(--terra-600)}
+.eventos b{display:block;font-size:15px}
+.eventos span{display:block;font-size:14px;color:var(--ink-3)}
+.vacio-r{padding:40px 24px;text-align:center;color:var(--ink-3)}
+.vacio-r .ico{width:34px;height:34px;color:var(--ink-4);margin:0 auto 10px}
+
+/* ------------------------------------------------------------------ pie -- */
+footer{background:#2B2620;color:#E8DFD2;padding:40px 0 28px}
+footer .contenedor{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+footer .logo-full{width:160px;height:auto;filter:brightness(0) invert(.92) sepia(.2)}
+footer p{margin:12px 0 0;font-size:14px;color:#C9BEAE;max-width:52ch}
+footer .legal{flex-basis:100%;border-top:1px solid #4A413A;padding-top:16px;margin-top:8px;font-size:12.5px;color:#A39787}
+
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:90;pointer-events:none}
+.toast{pointer-events:auto;min-width:260px;max-width:380px;display:flex;gap:10px;align-items:flex-start;background:var(--ink);color:#fff;padding:12px 14px;border-radius:12px;box-shadow:var(--sh-3);font-size:14.5px;opacity:0;transform:translateY(12px);transition:opacity .3s var(--ease-out),transform .3s var(--ease-out)}
+.toast.ver{opacity:1;transform:none}
+
+@media (max-width:1060px){.productos{grid-template-columns:repeat(2,minmax(0,1fr))}.pedido-grid,.rastreo-caja,.accesos{grid-template-columns:minmax(0,1fr)}.resumen{position:static}}
+@media (max-width:860px){
+  .btn-menu{display:inline-flex}
+  .menu{position:absolute;left:0;right:0;top:72px;flex-direction:column;align-items:stretch;gap:4px;padding:10px 16px 16px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:var(--sh-2)}
+  .menu:not(.abierto){display:none}
+  .menu a{height:46px}
+  .menu a.cta{margin:6px 0 0;justify-content:center}
+}
+@media (max-width:760px){.productos{grid-template-columns:minmax(0,1fr)}.opciones{grid-template-columns:minmax(0,1fr)}.campos{grid-template-columns:minmax(0,1fr)}.franja{grid-template-columns:minmax(0,1fr)}.franja div{border-left:0;border-top:1px solid var(--line);padding:24px 20px}.franja div:first-child{border-top:0}
+  .hitos{grid-template-columns:repeat(3,1fr);row-gap:22px}.hitos .pista{display:none}.guia .top .der{text-align:left}
+  .eventos li{grid-template-columns:18px minmax(0,1fr)}.eventos time{grid-column:2;text-align:left;order:2;font-size:12.5px}.eventos li::before{left:8px}.contenedor{padding:0 16px}.heroe .contenedor{padding-top:64px;padding-bottom:40px}.cabeza{padding:36px 0 22px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="contenedor">
+    <a href="#inicio" aria-label="PETRA, inicio"><svg class="logo-full" data-logo="full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 78" role="img" aria-label="PETRA · Bloques ecológicos"><path fill="#C67139" fill-rule="evenodd" d="M2.8,30.2 1.6,33.2 1,36.8 1,61 2.2,66.2 4.6,70.2 7.6,73 11.2,75 15.8,76 71.2,76 75.8,75 79.2,73.2 82.4,70.2 83.6,68.6 84.8,66.2 86,61.6 86,36.2 84.8,31.4 83,28.2 80.4,25.4 76.6,23 72.8,21.8 14.2,21.8 11.4,22.6 8.2,24.2 5.2,26.8ZM68,51.6 69.2,51.4 73.4,51.6 75.6,52.8 77.2,54.6 77.8,55.8 78.2,57.4 78.2,62.2 77.8,63.8 77.2,65 75.8,66.6 73.4,68 69.6,68.2 68.2,68 66.8,67.4 64.4,65.2 63.4,62.8 63.2,57.8 63.8,55.4 65.2,53.4ZM27.8,55.8 28.4,54.6 30,52.8 32.2,51.6 33.4,51.4 53.6,51.4 54.8,51.6 57,52.8 58.6,54.6 59.2,55.8 59.6,57.4 59.6,62.2 59.2,63.8 58,65.8 57,66.8 54.8,68 53.4,68.2 34,68.2 32.2,68 30.4,67 28.6,65.2 27.8,63.8 27.4,61.8 27.4,57.8ZM13.6,51.6 14.8,51.4 19,51.6 21.2,52.8 23.2,55.4 23.8,57.4 23.6,63 23.2,63.6 23.2,64.2 22,66 19.4,67.8 17.6,68.2 13.6,68 11.8,67 10,65.2 9.2,63.8 9,62.8 9.2,55.8 9.8,54.6 11.2,53ZM45.4,35.2 45.8,33.8 47,31.8 49,30.2 51.2,29.4 72.2,29.4 74.6,30.2 77.2,32.6 78.2,35.4 78.2,40.2 77.8,42 76.8,43.6 75.2,45.2 72.8,46.2 71.6,46.4 52,46.4 50.8,46.2 48.4,45.2 46.4,43.2 45.4,40.4ZM9.2,34 10.2,32.2 11.8,30.6 12.8,30 14.8,29.4 35.8,29.4 37.6,30 39.2,31 41,33.2 41.6,35 41.6,40.8 41.2,42.2 40,44 37.6,45.8 35,46.4 15.4,46.4 14.2,46.2 11.4,44.8 9.8,43 9.2,41.8 9,40.8Z"/><path fill="#7A8A5E" d="M95,1.2 92.8,1.4 91.4,2 90.2,2 89,2.6 88,2.6 87,3.2 86.4,3.2 84.2,4.4 83.6,5 83.2,5 80.8,6.8 79,8.6 77.2,11.2 76,14 76,15 75.4,16.6 75.4,21.2 75.8,21.6 78.4,21 79.8,21 85.6,19.2 88.8,17.4 91.8,14.8 93.8,12 95,9.4 95,8.2 95.6,6.2 95.6,3 95.4,1.6Z"/><path fill="#1F1B1A" fill-rule="evenodd" d="M281,10.6 280.6,11.4 280.8,14 283,15.8 283.2,16.8 276.4,37.2 275.4,38.6 273.6,40.2 273.2,41 273.2,42.4 273.6,43.4 274.8,44.2 284,44.2 285.2,43.6 285.6,43 285.8,41.4 285.6,40.6 284.4,39.4 283.6,39.2 282,37.8 281.8,36.4 282.8,33.8 283.8,33.4 294.4,33.4 295,33.6 295.6,34.4 295.8,35.8 296.4,37 296.4,38.2 295.4,39.2 294,40 293.4,41.2 293.4,42.4 294.2,43.6 295.2,44.2 310,44.2 311,43.6 311.6,42.8 311.6,40.6 308.6,37.6 308,36.4 307.2,33 306.8,32.6 305.4,27.8 304.4,25.6 304.4,25 301.8,17.8 301.8,15.8 303.8,13.6 304,12 303.6,10.8 302.4,10 282,10ZM289,15.8 289.4,15.8 289.8,16.4 289.8,17 291.4,21.2 291.6,22.6 292,23 292.8,26.4 293.4,27.6 293.4,28.2 292.8,28.6 285.2,28.6 284.6,28 285,27.4 285.2,26 285.6,25.6 285.8,24.2 286.2,23.8 286.4,22.4 286.8,21.8 288.2,17ZM232.6,10.8 232.2,11.4 232.2,13.2 232.6,14 235.4,16.4 235.8,17.8 235.8,36.4 235,38.2 233.2,39.4 232.2,40.8 232.2,42.6 232.8,43.6 233.8,44.2 248.2,44.2 249.2,43.6 249.8,42.4 249.8,41 249.4,40 248,38.4 247.2,37 247.2,32.8 247.8,32.2 251.4,32.4 251.8,32.8 254,38.2 254,39.4 253.2,40.8 253.2,42.8 254.6,44.2 267.4,44.2 268.8,43.2 269,42.6 268.8,40.2 266,37.4 262.2,30.2 262.4,29 263.8,28.2 265.8,26.2 266.4,25.2 267,22.8 267,20.8 266.4,18.2 265.8,16.8 263.4,14 259.8,11.8 259,11.8 258.2,11.2 257.2,11.2 256,10.6 253.2,10.4 252.6,10 233.6,10ZM248.4,14.2 249.8,14.4 250.2,14.8 251,14.8 252,15.4 253.6,17 255,20 255,23.6 254.2,25.8 252.2,27.8 249.6,28.6 247.8,28.4 247.2,27.4 247.2,15.4 247.4,14.8ZM122.8,10 121.6,11.2 121.4,13.2 121.8,14.2 123.8,15.6 124.8,17.2 124.8,37 124.2,38 121.6,40.2 121.4,41 121.6,43 122,43.6 123,44.2 138.8,44.2 139.8,43.6 140.4,42.6 140.4,40.8 139.2,39.4 137.8,38.8 136.6,37.6 136.4,33.8 137,33.4 138.6,33.6 145.6,33.4 149,32.2 151.6,30.4 153.6,27.8 154.4,25.4 154.6,22 154.2,19 153.6,17.6 151.8,15 150,13.4 147.2,11.8 146.6,11.8 145.8,11.2 145,11.2 143.8,10.6 142,10.6 140.4,10ZM137.2,14.8 138.4,15 140.4,16 142,17.6 143.4,20.8 143.4,24.2 142.6,26.4 141,28.4 139.6,29.2 138.4,29.2 137.6,29.6 136.8,29.4 136.4,28.8 136.4,15.2ZM197.4,9.4 196.4,10.4 195.6,12 195.4,13.8 195,14.4 194.8,16.4 194.4,17 194,20 194.6,21.4 195.4,22 197.4,22 198,21.6 199.2,19.8 200,17.8 202,15.6 204.8,15.4 205.2,16 205.2,37 205,37.6 203.4,39.2 202.8,39.4 202,40.6 202.2,43.2 203.6,44.2 218.4,44.2 219.6,43.6 220.2,42.4 220.2,41 219.6,39.8 218.2,38.8 216.8,37 216.8,15.8 217.4,15.4 219.6,15.4 220.8,16.2 221.8,17.4 223.2,20.6 224.6,22 226.4,22 227.4,21.4 228,20.4 228,18.6 227.6,17.8 227.4,16 227,15.4 226.4,12.2 225.6,10.4 224.6,9.4 223.2,9.2 220.4,9.4 219.2,10 203,10 201.6,9.4 199.6,9.4 199.4,9.2ZM186.6,9.8 186,9.4 184.2,9.2 184,9.4 182,9.4 180.6,10 160.6,10 159.6,10.6 159,11.6 159,13.2 159.4,14 160.4,15 161.6,15.6 162.6,17 162.6,37 162.4,37.6 161.2,38.8 160.8,38.8 159.4,40 159,41 159,42.4 159.6,43.6 160.8,44.2 181.8,44.2 183,44.8 187,44.8 188,43.8 189,41.6 189,40.8 189.6,39.6 189.6,38.8 190.4,36.4 190.4,34.4 189.6,33.4 188.2,32.8 186.8,33.2 186,34 184.8,36.4 183.2,38.2 182.4,38.8 181.6,38.8 180,39.4 178.2,39.4 177,38.8 176.4,38.8 174.8,37.2 174.2,35.8 174.2,29.6 174.8,29.2 179,29.2 180.2,30 182.4,32.2 183.8,32.2 184.8,31.6 185.2,30.8 185.2,29.2 184.8,28.2 184.8,27.2 184.4,26.6 183.6,22.4 183,21.4 182.2,20.8 180.6,20.8 179.4,22.2 179.4,22.8 178.8,23.8 177.6,24.8 175.4,25 174.2,24.4 174.2,15.2 174.8,14.8 180,14.8 181.8,15.4 183,16.4 185.6,20.4 186.2,20.8 187.8,20.8 189,20.2 189.6,19.4 189.6,17.6 189.2,17 187.8,11.8Z"/><path fill="#8B4A1C" fill-rule="evenodd" d="M325.8,57.8 325.6,58.2 325.6,67.4 326.4,67.6 326.6,67.4 326.6,58.2 326.4,57.8ZM280.2,57.8 280,58.2 280,67.4 280.2,67.6 285.6,67.6 285.6,66.8 281.8,66.8 281,66.2 281,58.2 280.8,57.8ZM234,57.8 233.8,58.2 233.8,67.4 234,67.6 239.4,67.6 239.6,67.4 239.4,66.8 235.6,66.8 234.8,66.2 234.8,63.4 235.2,63 239,62.6 238.8,62.2 235,62 234.8,61.8 234.8,59 235.4,58.6 239.4,58.6 239.4,57.8ZM197.6,57.8 197.4,58 197.4,67.6 203,67.6 203.2,67.4 203,66.8 199,66.8 198.4,66 198.4,63.6 198.8,63 202.6,62.6 202.4,62.2 198.6,62 198.4,61.8 198.4,59 199,58.6 203,58.6 203,58 202.8,57.8ZM181.8,57.8 181.8,65.4 182.4,66.4 184,67.6 187.2,67.6 189,65.8 189.2,58 188.4,57.8 188.4,64.8 188.2,65.4 187.2,66.4 186,67 184.8,67 183.8,66.4 182.6,64.8 182.6,58.2 182.4,57.8ZM135.8,57.8 135.6,58.2 135.6,67.4 135.8,67.6 141.2,67.6 141.4,67.4 141.2,66.8 137.2,66.8 136.8,66.2 136.8,58.2 136.6,57.8ZM121.8,57.8 121.6,58.2 121.6,67.4 121.8,67.6 126,67.6 127.2,67 127.8,66.4 128.2,65.2 128,64 127,62.8 127,62 127.8,60.8 127.8,59.6 127.4,58.8 126.6,58ZM122.6,63.2 123.2,62.8 126,63 127.2,64.2 127,65.8 126.4,66.4 125.4,66.8 123,66.6 122.6,66.2ZM122.6,59 123.8,58.4 125.8,58.6 126.8,59.6 127,60.6 126.6,61.4 125.6,62.2 123.2,62.2 122.6,61.8ZM369.6,57.6 368.4,58 367.4,59 367.2,61.2 368,62.2 369,62.8 370,62.8 371,63.4 371.6,63.4 372.6,64.4 372.8,65.4 372.6,66 371.2,67 369.6,67 368,65.8 367,65.8 367,66.2 368.8,67.6 372,67.6 373.4,66.4 373.8,65.6 373.8,64.8 373.2,63.4 371.2,62.2 369.4,62 368.2,61 368,60 369,58.6 370.4,58.4 371.6,58.6 372.6,59.6 373,59.6 373.4,59 372.6,58 371.8,58 371,57.6ZM336.8,58 335.4,59.2 334.6,60.6 334.2,62.8 334.8,65.2 336.4,67 336.8,67 337.4,67.6 340.6,67.6 342.4,66.4 343.2,65.4 342.2,65.2 341,66.4 339.6,67 338.4,67 336.8,66.2 335.4,64.4 335.4,61 336,60 337.6,58.6 340.4,58.6 342.4,60.2 343,59.6 341.2,58 340.4,58 339.8,57.6 338.2,57.6 337.6,58ZM265.4,58 263.8,59.4 262.8,61.6 262.8,63.8 264,66.2 266,67.6 269.4,67.6 271.2,66.4 272.4,64.4 272.4,61 271.6,59.4 270,58 269.2,58 268.4,57.6 266.8,57.6 266.2,58ZM266.2,58.6 269.2,58.6 271,60.2 271.6,61.6 271.6,63.8 271,65.2 270,66.2 268.2,67 267,67 265.4,66.2 264.6,65.4 263.8,63.8 264,60.8 264.8,59.6ZM213.4,57.6 212.2,58 211.2,59 211,60.2 211.2,61.4 211.8,62.2 212.8,62.8 213.8,62.8 215,63.4 215.6,63.4 216.6,64.4 216.6,65.8 215,67 213.4,67 211.8,65.8 210.8,66 211.6,67 212,67 212.6,67.6 216,67.6 217.2,66.6 217.6,65.8 217.6,64.4 216.4,62.8 215,62.2 213.8,62.2 212.4,61.4 212,60.8 212,59.6 213,58.6 215.6,58.6 216.6,59.6 217.4,59.2 216.4,58 215,57.6ZM150.2,58 148.8,59.2 148,60.6 147.6,62.8 148.2,65.2 149.8,67 151,67.6 154.2,67.6 155.4,67 156.6,65.8 157.2,64.6 157.4,63.4 157.2,60.8 156.6,59.6 154.8,58 154,58 153.2,57.6 151.8,57.6 151,58ZM151,58.6 154.4,58.8 156,60.4 156.6,61.8 156.6,63.4 156,65 154.6,66.4 153.2,67 152,67 150.6,66.4 149.2,65 148.8,64.2 148.8,61 149.4,60ZM354.8,57.4 352.4,58.2 351,59.6 350.4,60.6 350.2,61.6 350.2,63.8 351,65.8 352.2,67 353.4,67.6 356.6,67.6 357.8,67 359.2,65.4 359.8,63.6 359.8,61.6 359.4,60.2 358.2,58.6 357.2,58ZM353.4,58.6 356.4,58.6 358.2,60 358.8,61.2 358.6,64.6 357,66.4 355.6,67 354.4,67 352.6,66.2 351,63.8 351.2,61 351.6,60.2ZM311.8,58 310.2,59.2 309.2,61.4 309,62.8 309.6,65.2 310.8,66.6 312.6,67.6 315.8,67.6 318,65.8 318.6,63 318.4,62.8 315.2,62.8 315,63 315.2,63.4 317.4,63.6 317.6,63.8 317.4,65 316.2,66.4 315,67 313.4,67 312,66.4 310.6,65 310.2,64.2 310.2,61 310.8,60 312.6,58.6 315.6,58.6 316.8,59.6 317.4,59.6 317.6,59 316.2,58 314.2,57.4 312.6,58ZM294.8,58 293.4,59.2 292.6,60.6 292.2,62.8 292.8,65.2 294.4,67 295.6,67.6 298.8,67.6 300,67 301.2,65.8 301.8,64.6 302,63.4 301.8,60.8 301.2,59.6 299.4,58 298.6,58 297.4,57.4ZM295.6,58.6 299,58.8 300.6,60.4 301.2,61.8 301.2,63.4 300.6,65 299.2,66.4 297.8,67 296.6,67 295.2,66.4 293.8,65 293.4,64.2 293.4,61 294,60ZM251.6,57.4 249.6,58 247.8,59.6 247.2,60.8 247,63.4 247.8,65.6 249,67 250.2,67.6 253.2,67.6 254.4,67 255.6,65.8 255.8,65.2 255.2,65 254,66.2 252.4,67 251.2,67 249.8,66.4 248.6,65.2 248,64 248,61.4 249,59.6 250,58.8 253.2,58.6 255,60.2 255.6,59.8 255,58.8 254.2,58.2ZM167,58 165.2,59.8 164.4,62.2 164.6,64 165.4,65.8 166.6,67 167.8,67.6 171,67.6 171.8,67 172.4,67 173.4,67.8 174,67.6 173.2,66.6 174.2,63.4 174,60.8 173.4,59.6 171.6,58 169.6,57.4ZM167.8,58.6 171.2,58.8 172.8,60.4 173.4,61.8 173.4,63.2 172.8,64.8 172,65.2 170.8,64.2 170.4,64.4 171.2,66 170.4,66.8 168.8,67 167.4,66.4 166,65 165.6,64.2 165.6,61 166.2,60ZM298.6,55 298,55.2 297.2,56.2 297.8,56.2 298.6,55.4Z"/></svg></a>
+    <button class="btn-menu" id="btn-menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><span data-ico="menu"></span></button>
+    <nav class="menu" id="menu" aria-label="Principal">
+      <a href="#inicio" data-vista="inicio">Inicio</a>
+      <a href="#productos" data-vista="productos">Productos</a>
+      <a href="#rastrear" data-vista="rastrear">Rastrear pedido</a>
+      <a href="#cotizar" data-vista="cotizar" class="btn btn-primary btn-sm cta">Cotizar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============================================================= INICIO -->
+  <div class="vista" id="v-inicio" data-titulo="PETRA · Bloques ecológicos">
+    <section class="heroe" id="heroe" aria-labelledby="h-inicio">
+      <div class="foto" style="background-image:url('https://images.unsplash.com/photo-1608533240313-cf1fc98ccca5?auto=format&fit=crop&w=2000&q=70')" role="img" aria-label="Celosía de ladrillo a la vista (foto referencial)"></div>
+      <div class="contenedor">
+        <h1 id="h-inicio" tabindex="-1">Ladrillos de PET y escombro. Sin arena, sin agua.</h1>
+        <p>Ladrillos y adoquines hechos con PET reciclado y escombro de construcción. Cada lote pasa por ensayos de calidad antes de salir hacia tu obra.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="#productos">Ver productos</a>
+          <a class="btn btn-claro" href="#cotizar">Cotizar un pedido</a>
+        </div>
+      </div>
+      <span class="nota-foto">Foto referencial · Unsplash</span>
+    </section>
+    <div class="franja">
+      <div><b>0 % arena, 0 % agua</b><span>El PET fundido une el escombro: no hace falta cemento como pegante.</span></div>
+      <div><b>Dos residuos, un bloque</b><span>Botellas de PET y escombro de obra que ya no van al relleno.</span></div>
+      <div><b>Ensayado por lote</b><span>Compresión, absorción y medidas con la NTC 4024 antes de despachar.</span></div>
+    </div>
+    <div class="contenedor">
+      <div class="accesos">
+        <div class="acceso oscuro"><h2>¿Listo para tu obra?</h2><p>Elige el producto, la cantidad y el color. Te mostramos el precio con IVA y la fecha estimada de entrega antes de enviar.</p><div><a class="btn btn-primary" href="#cotizar">Cotizar ahora</a></div></div>
+        <div class="acceso"><h2>¿Ya hiciste un pedido?</h2><p>Escribe el número que recibiste para ver en qué etapa va.</p>
+          <form class="rastreo-rapido" id="form-rapido" novalidate><label class="sr" for="r-rapido">Número de pedido</label><input class="input mono" id="r-rapido" placeholder="PED-1008" autocomplete="off" style="text-transform:uppercase"><button class="btn" type="submit">Rastrear</button></form></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================== PRODUCTOS -->
+  <div class="vista" id="v-productos" data-titulo="Productos · PETRA" hidden>
+    <div class="contenedor">
+      <div class="cabeza"><h1 tabindex="-1">Productos</h1><p>Tres productos con la misma idea: PET reciclado como pegante y escombro como agregado. Precios por unidad, sin IVA.</p></div>
+      <div class="seccion"><div class="productos" id="lista-productos" aria-live="polite"></div>
+        <p class="nota-precios">Las fotos son referenciales. La disponibilidad inmediata depende de la cantidad: en la cotización te mostramos la fecha estimada.</p></div>
+    </div>
+  </div>
+
+  <!-- ============================================================ COTIZAR -->
+  <div class="vista" id="v-cotizar" data-titulo="Cotizar · PETRA" hidden>
+    <div class="contenedor">
+      <div class="cabeza"><h1 tabindex="-1">Cotiza y pide en línea</h1><p>Te mostramos el precio con IVA y la fecha estimada de entrega antes de enviar. Si no hay producto listo, lo fabricamos para ti.</p></div>
+      <div class="seccion pedido-grid">
+        <div class="tarjeta" id="caja-pedido">
+          <form id="form-pedido" novalidate>
+            <div class="paso-form"><h2><span class="n">1</span>Producto</h2><div class="opciones" id="opciones" role="radiogroup" aria-label="Producto"></div></div>
+            <div class="paso-form"><h2><span class="n">2</span>Cantidad y color</h2>
+              <div class="campos">
+                <div class="campo ancho"><label for="p-cant">Unidades</label>
+                  <div class="cantidad"><input class="input" id="p-cant" type="number" min="1" max="50000" step="1" value="500" inputmode="numeric" aria-describedby="p-cant-error">
+                    <div class="rapidas" aria-label="Cantidades rápidas"><button type="button" data-cant="100">100</button><button type="button" data-cant="500">500</button><button type="button" data-cant="1000">1.000</button><button type="button" data-cant="5000">5.000</button></div></div>
+                  <span class="error-campo" id="p-cant-error" hidden></span></div>
+                <div class="campo ancho" id="caja-color"><span class="etq" id="l-color">Color del pigmento <small>(óxido de hierro)</small></span>
+                  <div class="colores" role="radiogroup" aria-labelledby="l-color">
+                    <button type="button" class="color" role="radio" data-color="Rojo" aria-checked="true"><i style="background:#9B3B25"></i>Rojo</button>
+                    <button type="button" class="color" role="radio" data-color="Negro" aria-checked="false"><i style="background:#2F2A27"></i>Negro</button>
+                  </div></div>
+              </div>
+            </div>
+            <div class="paso-form"><h2><span class="n">3</span>Datos de tu empresa</h2>
+              <div class="campos">
+                <div class="campo ancho"><label for="p-cliente">Razón social</label><input class="input" id="p-cliente" autocomplete="organization" maxlength="80" placeholder="Constructora del Valle S.A.S."></div>
+                <div class="campo"><label for="p-nit">NIT <small>(opcional)</small></label><input class="input" id="p-nit" inputmode="numeric" maxlength="15" placeholder="900000001-1"></div>
+                <div class="campo"><label for="p-email">Correo de compras</label><input class="input" id="p-email" type="email" autocomplete="email" maxlength="120" placeholder="compras@empresa.co"></div>
+                <div class="campo"><label for="p-tel">Teléfono <small>(opcional)</small></label><input class="input" id="p-tel" type="tel" autocomplete="tel" maxlength="20"></div>
+                <div class="campo"><label for="p-ciudad">Ciudad de la obra</label><input class="input" id="p-ciudad" autocomplete="address-level2" maxlength="40" placeholder="Cali"></div>
+              </div>
+              <div class="error-r" id="p-error" role="alert" hidden></div>
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 0 22px">
+                <button class="btn btn-primary" type="submit" id="btn-enviar"><span data-ico="receipt-text"></span>Enviar pedido</button>
+                <span class="suave" style="font-size:14px">No se cobra nada hasta que confirmes.</span>
+              </div>
+            </div>
+          </form>
+        </div>
+        <aside class="tarjeta resumen" aria-labelledby="h-resumen" aria-live="polite">
+          <div class="cab-r"><img id="r-img" alt="" src="https://images.unsplash.com/photo-1559322575-2f4e66131d55?auto=format&fit=crop&w=200&q=60"><div><b id="h-resumen">Ladrillo estructural</b><span id="r-sub">500 und</span></div></div>
+          <div class="cuerpo-r">
+            <div class="renglones num"><div><span>Subtotal</span><b id="r-subtotal">—</b></div><div><span>IVA 19 %</span><b id="r-iva">—</b></div><div class="total"><span>Total</span><b id="r-total">—</b></div></div>
+            <div class="entrega cargando" id="r-entrega"><span data-ico="clock"></span><div><b>Calculando la entrega…</b><span>Un momento.</span></div></div>
+            <div class="eco" id="r-eco"></div>
+            <p class="garantia">Precio por unidad sin IVA. La fecha es estimada y se confirma al procesar tu pedido.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ RASTREAR -->
+  <div class="vista" id="v-rastrear" data-titulo="Rastrear pedido · PETRA" hidden>
+    <div class="contenedor">
+      <div class="cabeza"><h1 tabindex="-1">Rastrea tu pedido</h1><p>Con el número de pedido ves la etapa y la fecha estimada. Si agregas tu correo, también ves los datos de tu empresa.</p></div>
+      <div class="seccion rastreo-caja">
+        <div class="tarjeta buscador">
+          <form id="form-rastreo" novalidate>
+            <div class="campo"><label for="t-id">Número de pedido</label><input class="input mono" id="t-id" placeholder="PED-1008" autocomplete="off" style="text-transform:uppercase;font-size:18px"></div>
+            <div class="campo"><label for="t-email">Correo <small>(opcional)</small></label><input class="input" id="t-email" type="email" autocomplete="email" placeholder="compras@empresa.co"></div>
+            <button class="btn btn-primary" type="submit" id="btn-rastrear"><span data-ico="search"></span>Consultar</button>
+            <p class="ejemplos" id="ejemplos" hidden>Modo demostración: prueba con <button type="button" data-ej="PED-1008">PED-1008</button>, <button type="button" data-ej="PED-1005">PED-1005</button> o <button type="button" data-ej="PED-1011">PED-1011</button>.</p>
+          </form>
+        </div>
+        <div class="tarjeta guia" id="guia"><div class="vacio-r"><span data-ico="truck"></span><b style="display:block;color:var(--ink-2)">Aquí aparece el estado de tu pedido</b>Escribe el número que recibiste al hacer el pedido.</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="contenedor">
+    <div><svg class="logo-full" data-logo="full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 78" role="img" aria-label="PETRA · Bloques ecológicos"><path fill="#C67139" fill-rule="evenodd" d="M2.8,30.2 1.6,33.2 1,36.8 1,61 2.2,66.2 4.6,70.2 7.6,73 11.2,75 15.8,76 71.2,76 75.8,75 79.2,73.2 82.4,70.2 83.6,68.6 84.8,66.2 86,61.6 86,36.2 84.8,31.4 83,28.2 80.4,25.4 76.6,23 72.8,21.8 14.2,21.8 11.4,22.6 8.2,24.2 5.2,26.8ZM68,51.6 69.2,51.4 73.4,51.6 75.6,52.8 77.2,54.6 77.8,55.8 78.2,57.4 78.2,62.2 77.8,63.8 77.2,65 75.8,66.6 73.4,68 69.6,68.2 68.2,68 66.8,67.4 64.4,65.2 63.4,62.8 63.2,57.8 63.8,55.4 65.2,53.4ZM27.8,55.8 28.4,54.6 30,52.8 32.2,51.6 33.4,51.4 53.6,51.4 54.8,51.6 57,52.8 58.6,54.6 59.2,55.8 59.6,57.4 59.6,62.2 59.2,63.8 58,65.8 57,66.8 54.8,68 53.4,68.2 34,68.2 32.2,68 30.4,67 28.6,65.2 27.8,63.8 27.4,61.8 27.4,57.8ZM13.6,51.6 14.8,51.4 19,51.6 21.2,52.8 23.2,55.4 23.8,57.4 23.6,63 23.2,63.6 23.2,64.2 22,66 19.4,67.8 17.6,68.2 13.6,68 11.8,67 10,65.2 9.2,63.8 9,62.8 9.2,55.8 9.8,54.6 11.2,53ZM45.4,35.2 45.8,33.8 47,31.8 49,30.2 51.2,29.4 72.2,29.4 74.6,30.2 77.2,32.6 78.2,35.4 78.2,40.2 77.8,42 76.8,43.6 75.2,45.2 72.8,46.2 71.6,46.4 52,46.4 50.8,46.2 48.4,45.2 46.4,43.2 45.4,40.4ZM9.2,34 10.2,32.2 11.8,30.6 12.8,30 14.8,29.4 35.8,29.4 37.6,30 39.2,31 41,33.2 41.6,35 41.6,40.8 41.2,42.2 40,44 37.6,45.8 35,46.4 15.4,46.4 14.2,46.2 11.4,44.8 9.8,43 9.2,41.8 9,40.8Z"/><path fill="#7A8A5E" d="M95,1.2 92.8,1.4 91.4,2 90.2,2 89,2.6 88,2.6 87,3.2 86.4,3.2 84.2,4.4 83.6,5 83.2,5 80.8,6.8 79,8.6 77.2,11.2 76,14 76,15 75.4,16.6 75.4,21.2 75.8,21.6 78.4,21 79.8,21 85.6,19.2 88.8,17.4 91.8,14.8 93.8,12 95,9.4 95,8.2 95.6,6.2 95.6,3 95.4,1.6Z"/><path fill="#1F1B1A" fill-rule="evenodd" d="M281,10.6 280.6,11.4 280.8,14 283,15.8 283.2,16.8 276.4,37.2 275.4,38.6 273.6,40.2 273.2,41 273.2,42.4 273.6,43.4 274.8,44.2 284,44.2 285.2,43.6 285.6,43 285.8,41.4 285.6,40.6 284.4,39.4 283.6,39.2 282,37.8 281.8,36.4 282.8,33.8 283.8,33.4 294.4,33.4 295,33.6 295.6,34.4 295.8,35.8 296.4,37 296.4,38.2 295.4,39.2 294,40 293.4,41.2 293.4,42.4 294.2,43.6 295.2,44.2 310,44.2 311,43.6 311.6,42.8 311.6,40.6 308.6,37.6 308,36.4 307.2,33 306.8,32.6 305.4,27.8 304.4,25.6 304.4,25 301.8,17.8 301.8,15.8 303.8,13.6 304,12 303.6,10.8 302.4,10 282,10ZM289,15.8 289.4,15.8 289.8,16.4 289.8,17 291.4,21.2 291.6,22.6 292,23 292.8,26.4 293.4,27.6 293.4,28.2 292.8,28.6 285.2,28.6 284.6,28 285,27.4 285.2,26 285.6,25.6 285.8,24.2 286.2,23.8 286.4,22.4 286.8,21.8 288.2,17ZM232.6,10.8 232.2,11.4 232.2,13.2 232.6,14 235.4,16.4 235.8,17.8 235.8,36.4 235,38.2 233.2,39.4 232.2,40.8 232.2,42.6 232.8,43.6 233.8,44.2 248.2,44.2 249.2,43.6 249.8,42.4 249.8,41 249.4,40 248,38.4 247.2,37 247.2,32.8 247.8,32.2 251.4,32.4 251.8,32.8 254,38.2 254,39.4 253.2,40.8 253.2,42.8 254.6,44.2 267.4,44.2 268.8,43.2 269,42.6 268.8,40.2 266,37.4 262.2,30.2 262.4,29 263.8,28.2 265.8,26.2 266.4,25.2 267,22.8 267,20.8 266.4,18.2 265.8,16.8 263.4,14 259.8,11.8 259,11.8 258.2,11.2 257.2,11.2 256,10.6 253.2,10.4 252.6,10 233.6,10ZM248.4,14.2 249.8,14.4 250.2,14.8 251,14.8 252,15.4 253.6,17 255,20 255,23.6 254.2,25.8 252.2,27.8 249.6,28.6 247.8,28.4 247.2,27.4 247.2,15.4 247.4,14.8ZM122.8,10 121.6,11.2 121.4,13.2 121.8,14.2 123.8,15.6 124.8,17.2 124.8,37 124.2,38 121.6,40.2 121.4,41 121.6,43 122,43.6 123,44.2 138.8,44.2 139.8,43.6 140.4,42.6 140.4,40.8 139.2,39.4 137.8,38.8 136.6,37.6 136.4,33.8 137,33.4 138.6,33.6 145.6,33.4 149,32.2 151.6,30.4 153.6,27.8 154.4,25.4 154.6,22 154.2,19 153.6,17.6 151.8,15 150,13.4 147.2,11.8 146.6,11.8 145.8,11.2 145,11.2 143.8,10.6 142,10.6 140.4,10ZM137.2,14.8 138.4,15 140.4,16 142,17.6 143.4,20.8 143.4,24.2 142.6,26.4 141,28.4 139.6,29.2 138.4,29.2 137.6,29.6 136.8,29.4 136.4,28.8 136.4,15.2ZM197.4,9.4 196.4,10.4 195.6,12 195.4,13.8 195,14.4 194.8,16.4 194.4,17 194,20 194.6,21.4 195.4,22 197.4,22 198,21.6 199.2,19.8 200,17.8 202,15.6 204.8,15.4 205.2,16 205.2,37 205,37.6 203.4,39.2 202.8,39.4 202,40.6 202.2,43.2 203.6,44.2 218.4,44.2 219.6,43.6 220.2,42.4 220.2,41 219.6,39.8 218.2,38.8 216.8,37 216.8,15.8 217.4,15.4 219.6,15.4 220.8,16.2 221.8,17.4 223.2,20.6 224.6,22 226.4,22 227.4,21.4 228,20.4 228,18.6 227.6,17.8 227.4,16 227,15.4 226.4,12.2 225.6,10.4 224.6,9.4 223.2,9.2 220.4,9.4 219.2,10 203,10 201.6,9.4 199.6,9.4 199.4,9.2ZM186.6,9.8 186,9.4 184.2,9.2 184,9.4 182,9.4 180.6,10 160.6,10 159.6,10.6 159,11.6 159,13.2 159.4,14 160.4,15 161.6,15.6 162.6,17 162.6,37 162.4,37.6 161.2,38.8 160.8,38.8 159.4,40 159,41 159,42.4 159.6,43.6 160.8,44.2 181.8,44.2 183,44.8 187,44.8 188,43.8 189,41.6 189,40.8 189.6,39.6 189.6,38.8 190.4,36.4 190.4,34.4 189.6,33.4 188.2,32.8 186.8,33.2 186,34 184.8,36.4 183.2,38.2 182.4,38.8 181.6,38.8 180,39.4 178.2,39.4 177,38.8 176.4,38.8 174.8,37.2 174.2,35.8 174.2,29.6 174.8,29.2 179,29.2 180.2,30 182.4,32.2 183.8,32.2 184.8,31.6 185.2,30.8 185.2,29.2 184.8,28.2 184.8,27.2 184.4,26.6 183.6,22.4 183,21.4 182.2,20.8 180.6,20.8 179.4,22.2 179.4,22.8 178.8,23.8 177.6,24.8 175.4,25 174.2,24.4 174.2,15.2 174.8,14.8 180,14.8 181.8,15.4 183,16.4 185.6,20.4 186.2,20.8 187.8,20.8 189,20.2 189.6,19.4 189.6,17.6 189.2,17 187.8,11.8Z"/><path fill="#8B4A1C" fill-rule="evenodd" d="M325.8,57.8 325.6,58.2 325.6,67.4 326.4,67.6 326.6,67.4 326.6,58.2 326.4,57.8ZM280.2,57.8 280,58.2 280,67.4 280.2,67.6 285.6,67.6 285.6,66.8 281.8,66.8 281,66.2 281,58.2 280.8,57.8ZM234,57.8 233.8,58.2 233.8,67.4 234,67.6 239.4,67.6 239.6,67.4 239.4,66.8 235.6,66.8 234.8,66.2 234.8,63.4 235.2,63 239,62.6 238.8,62.2 235,62 234.8,61.8 234.8,59 235.4,58.6 239.4,58.6 239.4,57.8ZM197.6,57.8 197.4,58 197.4,67.6 203,67.6 203.2,67.4 203,66.8 199,66.8 198.4,66 198.4,63.6 198.8,63 202.6,62.6 202.4,62.2 198.6,62 198.4,61.8 198.4,59 199,58.6 203,58.6 203,58 202.8,57.8ZM181.8,57.8 181.8,65.4 182.4,66.4 184,67.6 187.2,67.6 189,65.8 189.2,58 188.4,57.8 188.4,64.8 188.2,65.4 187.2,66.4 186,67 184.8,67 183.8,66.4 182.6,64.8 182.6,58.2 182.4,57.8ZM135.8,57.8 135.6,58.2 135.6,67.4 135.8,67.6 141.2,67.6 141.4,67.4 141.2,66.8 137.2,66.8 136.8,66.2 136.8,58.2 136.6,57.8ZM121.8,57.8 121.6,58.2 121.6,67.4 121.8,67.6 126,67.6 127.2,67 127.8,66.4 128.2,65.2 128,64 127,62.8 127,62 127.8,60.8 127.8,59.6 127.4,58.8 126.6,58ZM122.6,63.2 123.2,62.8 126,63 127.2,64.2 127,65.8 126.4,66.4 125.4,66.8 123,66.6 122.6,66.2ZM122.6,59 123.8,58.4 125.8,58.6 126.8,59.6 127,60.6 126.6,61.4 125.6,62.2 123.2,62.2 122.6,61.8ZM369.6,57.6 368.4,58 367.4,59 367.2,61.2 368,62.2 369,62.8 370,62.8 371,63.4 371.6,63.4 372.6,64.4 372.8,65.4 372.6,66 371.2,67 369.6,67 368,65.8 367,65.8 367,66.2 368.8,67.6 372,67.6 373.4,66.4 373.8,65.6 373.8,64.8 373.2,63.4 371.2,62.2 369.4,62 368.2,61 368,60 369,58.6 370.4,58.4 371.6,58.6 372.6,59.6 373,59.6 373.4,59 372.6,58 371.8,58 371,57.6ZM336.8,58 335.4,59.2 334.6,60.6 334.2,62.8 334.8,65.2 336.4,67 336.8,67 337.4,67.6 340.6,67.6 342.4,66.4 343.2,65.4 342.2,65.2 341,66.4 339.6,67 338.4,67 336.8,66.2 335.4,64.4 335.4,61 336,60 337.6,58.6 340.4,58.6 342.4,60.2 343,59.6 341.2,58 340.4,58 339.8,57.6 338.2,57.6 337.6,58ZM265.4,58 263.8,59.4 262.8,61.6 262.8,63.8 264,66.2 266,67.6 269.4,67.6 271.2,66.4 272.4,64.4 272.4,61 271.6,59.4 270,58 269.2,58 268.4,57.6 266.8,57.6 266.2,58ZM266.2,58.6 269.2,58.6 271,60.2 271.6,61.6 271.6,63.8 271,65.2 270,66.2 268.2,67 267,67 265.4,66.2 264.6,65.4 263.8,63.8 264,60.8 264.8,59.6ZM213.4,57.6 212.2,58 211.2,59 211,60.2 211.2,61.4 211.8,62.2 212.8,62.8 213.8,62.8 215,63.4 215.6,63.4 216.6,64.4 216.6,65.8 215,67 213.4,67 211.8,65.8 210.8,66 211.6,67 212,67 212.6,67.6 216,67.6 217.2,66.6 217.6,65.8 217.6,64.4 216.4,62.8 215,62.2 213.8,62.2 212.4,61.4 212,60.8 212,59.6 213,58.6 215.6,58.6 216.6,59.6 217.4,59.2 216.4,58 215,57.6ZM150.2,58 148.8,59.2 148,60.6 147.6,62.8 148.2,65.2 149.8,67 151,67.6 154.2,67.6 155.4,67 156.6,65.8 157.2,64.6 157.4,63.4 157.2,60.8 156.6,59.6 154.8,58 154,58 153.2,57.6 151.8,57.6 151,58ZM151,58.6 154.4,58.8 156,60.4 156.6,61.8 156.6,63.4 156,65 154.6,66.4 153.2,67 152,67 150.6,66.4 149.2,65 148.8,64.2 148.8,61 149.4,60ZM354.8,57.4 352.4,58.2 351,59.6 350.4,60.6 350.2,61.6 350.2,63.8 351,65.8 352.2,67 353.4,67.6 356.6,67.6 357.8,67 359.2,65.4 359.8,63.6 359.8,61.6 359.4,60.2 358.2,58.6 357.2,58ZM353.4,58.6 356.4,58.6 358.2,60 358.8,61.2 358.6,64.6 357,66.4 355.6,67 354.4,67 352.6,66.2 351,63.8 351.2,61 351.6,60.2ZM311.8,58 310.2,59.2 309.2,61.4 309,62.8 309.6,65.2 310.8,66.6 312.6,67.6 315.8,67.6 318,65.8 318.6,63 318.4,62.8 315.2,62.8 315,63 315.2,63.4 317.4,63.6 317.6,63.8 317.4,65 316.2,66.4 315,67 313.4,67 312,66.4 310.6,65 310.2,64.2 310.2,61 310.8,60 312.6,58.6 315.6,58.6 316.8,59.6 317.4,59.6 317.6,59 316.2,58 314.2,57.4 312.6,58ZM294.8,58 293.4,59.2 292.6,60.6 292.2,62.8 292.8,65.2 294.4,67 295.6,67.6 298.8,67.6 300,67 301.2,65.8 301.8,64.6 302,63.4 301.8,60.8 301.2,59.6 299.4,58 298.6,58 297.4,57.4ZM295.6,58.6 299,58.8 300.6,60.4 301.2,61.8 301.2,63.4 300.6,65 299.2,66.4 297.8,67 296.6,67 295.2,66.4 293.8,65 293.4,64.2 293.4,61 294,60ZM251.6,57.4 249.6,58 247.8,59.6 247.2,60.8 247,63.4 247.8,65.6 249,67 250.2,67.6 253.2,67.6 254.4,67 255.6,65.8 255.8,65.2 255.2,65 254,66.2 252.4,67 251.2,67 249.8,66.4 248.6,65.2 248,64 248,61.4 249,59.6 250,58.8 253.2,58.6 255,60.2 255.6,59.8 255,58.8 254.2,58.2ZM167,58 165.2,59.8 164.4,62.2 164.6,64 165.4,65.8 166.6,67 167.8,67.6 171,67.6 171.8,67 172.4,67 173.4,67.8 174,67.6 173.2,66.6 174.2,63.4 174,60.8 173.4,59.6 171.6,58 169.6,57.4ZM167.8,58.6 171.2,58.8 172.8,60.4 173.4,61.8 173.4,63.2 172.8,64.8 172,65.2 170.8,64.2 170.4,64.4 171.2,66 170.4,66.8 168.8,67 167.4,66.4 166,65 165.6,64.2 165.6,61 166.2,60ZM298.6,55 298,55.2 297.2,56.2 297.8,56.2 298.6,55.4Z"/></svg><p>Ladrillos y adoquines de PET reciclado y escombro. Zona industrial de Yumbo, Valle del Cauca · pedidos@petra.example</p></div>
+    <div class="legal">Proyecto académico · Fundamentos de Automatización · Universidad del Valle, 2026-II. PETRA es una empresa ficticia; las fotos son referenciales (Unsplash).</div>
+  </div>
+</footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* =========================================================================
+   PETRA · Portal B2B (VISTA). Habla con Api.gs por google.script.run; sin
+   Apps Script corre en modo demo. El servidor solo entrega datos aptos para
+   el cliente (sin costos, inventario ni datos internos de planta).
+   Íconos: Lucide (licencia ISC).
+   ========================================================================= */
+(function () {
+'use strict';
+const ICONOS = /*@ICONOS*/{"arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />","badge-check":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\" /> <path d=\"m9 12 2 2 4-4\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />","factory":"<path d=\"M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\" /> <path d=\"M17 18h1\" /> <path d=\"M12 18h1\" /> <path d=\"M7 18h1\" />","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />","flask-conical":"<path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\" /> <path d=\"M6.453 15h11.094\" /> <path d=\"M8.5 2h7\" />","menu":"<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\" /> <line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\" /> <line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\" />","package-check":"<path d=\"m16 16 2 2 4-4\" /> <path d=\"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14\" /> <path d=\"m7.5 4.27 9 5.15\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"12\" />","receipt-text":"<path d=\"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z\" /> <path d=\"M14 8H8\" /> <path d=\"M16 12H8\" /> <path d=\"M13 16H8\" />","recycle":"<path d=\"M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5\" /> <path d=\"M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12\" /> <path d=\"m14 16-3 3 3 3\" /> <path d=\"M8.293 13.596 7.196 9.5 3.1 10.598\" /> <path d=\"m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843\" /> <path d=\"m13.378 9.633 4.096 1.098 1.097-4.096\" />","search":"<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />","truck":"<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\" /> <path d=\"M15 18H9\" /> <path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\" /> <circle cx=\"17\" cy=\"18\" r=\"2\" /> <circle cx=\"7\" cy=\"18\" r=\"2\" />"};
+const DEMO = /*@DEMO*/{"pedidos":[{"ID":"PED-1005","Fecha":"2026-09-18T12:00:00.000Z","Cliente":"Urbanismo Pacífico","Email":"logistica@urbanismo.example","Producto":"Adoquín ecológico","Color":"Negro","Cantidad":120,"Estado":"Facturado","Ruta":"Producción","OT":"OT-0005","Lote":"L-260918-0005","Entrega_Estimada":"2026-09-21T22:00:00.000Z","Factura":"FE-00004","Total":314160,"Ciudad":"Buenaventura"},{"ID":"PED-1008","Fecha":"2026-09-22T12:00:00.000Z","Cliente":"Obras Públicas Municipales","Email":"obras@municipio.example","Producto":"Adoquín ecológico","Color":"Rojo","Cantidad":300,"Estado":"En ensayos NTC","Ruta":"Producción","OT":"OT-0007","Lote":"L-260922-0007","Entrega_Estimada":"2026-09-26T22:00:00.000Z","Factura":"","Total":785400,"Ciudad":"Yumbo"},{"ID":"PED-1011","Fecha":"2026-09-25T12:00:00.000Z","Cliente":"Vivienda Ladera S.A.S.","Email":"suministros@ladera.example","Producto":"Ladrillo estructural","Color":"","Cantidad":4000,"Estado":"Esperando materia prima","Ruta":"Compra de MP y producción","OT":"","Lote":"","Entrega_Estimada":"2026-11-18T22:00:00.000Z","Factura":"","Total":7140000,"Ciudad":"Jamundí"}],"eventos":[{"PedidoID":"PED-1005","etapa":"Pedido recibido","fecha":"2026-09-18T12:00:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Adoquín ecológico negro × 120 und"},{"PedidoID":"PED-1005","etapa":"Pago del anticipo confirmado","fecha":"2026-09-18T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Total $314160"},{"PedidoID":"PED-1005","etapa":"¿Hay suficiente producto terminado?","fecha":"2026-09-18T13:07:00.000Z","nivel":"ERP","resultado":"No","ot":"","variables":"Disponible 0 und · requerido 120 und"},{"PedidoID":"PED-1005","etapa":"Validar cantidad de materia prima","fecha":"2026-09-18T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":""},{"PedidoID":"PED-1005","etapa":"¿Hay suficiente materia prima?","fecha":"2026-09-18T13:07:00.000Z","nivel":"MOM","resultado":"Sí","ot":"","variables":"MP-PET 75.21 kg · MP-ESC-CON 204.57 kg · MP-CEM 15.04 kg · MP-PIG-N 6.02 kg"},{"PedidoID":"PED-1005","etapa":"Materia prima reservada · planeación de producción","fecha":"2026-09-18T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"MP-PET 75.21 kg · MP-ESC-CON 204.57 kg · MP-CEM 15.04 kg · MP-PIG-N 6.02 kg"},{"PedidoID":"PED-1005","etapa":"Orden de trabajo y receta","fecha":"2026-09-18T14:14:00.000Z","nivel":"MOM","resultado":"Emitida","ot":"OT-0005","variables":"25 % PET (pegante) = 75.21 kg · 68 % Escombro concreto ≤ 9.5 mm = 204.57 kg · 5 % Cemento (relleno) = 15.04 kg · 2 % Pigmento óxido de hierro negro = 6.02 kg"},{"PedidoID":"PED-1005","etapa":"Cargar receta e iniciar equipos","fecha":"2026-09-18T14:14:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"Adoquín ecológico × 120 und"},{"PedidoID":"PED-1005","etapa":"Dosificación","fecha":"2026-09-18T15:21:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"PET 75.5/75.21 kg · Escombro 204/204.57 kg · Cemento 15/15.04 kg · Pigmento 6/6.02 kg"},{"PedidoID":"PED-1005","etapa":"Fundición","fecha":"2026-09-18T16:28:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"T 272 °C · tornillo 42 rpm · 35 min"},{"PedidoID":"PED-1005","etapa":"Mezclado en caliente","fecha":"2026-09-18T17:35:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"T 262 °C · 12 min"},{"PedidoID":"PED-1005","etapa":"Moldeado","fecha":"2026-09-18T18:42:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"P 116 bar · peso 2332 g · molde 150 °C"},{"PedidoID":"PED-1005","etapa":"Curado térmico y enfriamiento","fecha":"2026-09-18T19:49:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"T 180 °C · 120 min · enfriamiento al aire"},{"PedidoID":"PED-1005","etapa":"Desmolde y etiquetado","fecha":"2026-09-18T20:56:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"200.6 × 99.6 × 60.3 mm · lote L-260918-0005"},{"PedidoID":"PED-1005","etapa":"Almacén (cuarentena)","fecha":"2026-09-18T21:03:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0005","variables":"120 und en cuarentena"},{"PedidoID":"PED-1005","etapa":"Registro de lote para pruebas","fecha":"2026-09-18T21:03:00.000Z","nivel":"MOM","resultado":"Cuarentena","ot":"OT-0005","variables":"L-260918-0005"},{"PedidoID":"PED-1005","etapa":"¿Pruebas NTC cumplen? · lote L-260918-0005","fecha":"2026-09-18T22:10:00.000Z","nivel":"MOM","resultado":"Sí","ot":"OT-0005","variables":"Compresión 10 MPa · absorción 11.2 % · dimensiones OK"},{"PedidoID":"PED-1005","etapa":"Liberar lote y actualizar inventario de producto","fecha":"2026-09-18T22:10:00.000Z","nivel":"MOM","resultado":"Liberado","ot":"OT-0005","variables":"L-260918-0005 · +120 und reservadas al pedido"},{"PedidoID":"PED-1005","etapa":"Facturación y orden de despacho","fecha":"2026-09-18T23:17:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"FE-00004 · total $314160"},{"PedidoID":"PED-1008","etapa":"Pedido recibido","fecha":"2026-09-22T12:00:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Adoquín ecológico rojo × 300 und"},{"PedidoID":"PED-1008","etapa":"Pago del anticipo confirmado","fecha":"2026-09-22T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Total $785400"},{"PedidoID":"PED-1008","etapa":"¿Hay suficiente producto terminado?","fecha":"2026-09-22T13:07:00.000Z","nivel":"ERP","resultado":"No","ot":"","variables":"Disponible 0 und · requerido 300 und"},{"PedidoID":"PED-1008","etapa":"Validar cantidad de materia prima","fecha":"2026-09-22T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":""},{"PedidoID":"PED-1008","etapa":"¿Hay suficiente materia prima?","fecha":"2026-09-22T13:07:00.000Z","nivel":"MOM","resultado":"Sí","ot":"","variables":"MP-PET 188.03 kg · MP-ESC-CON 511.43 kg · MP-CEM 37.6 kg · MP-PIG-R 15.04 kg"},{"PedidoID":"PED-1008","etapa":"Materia prima reservada · planeación de producción","fecha":"2026-09-22T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"MP-PET 188.03 kg · MP-ESC-CON 511.43 kg · MP-CEM 37.6 kg · MP-PIG-R 15.04 kg"},{"PedidoID":"PED-1008","etapa":"Orden de trabajo y receta","fecha":"2026-09-22T14:14:00.000Z","nivel":"MOM","resultado":"Emitida","ot":"OT-0007","variables":"25 % PET (pegante) = 188.03 kg · 68 % Escombro concreto ≤ 9.5 mm = 511.43 kg · 5 % Cemento (relleno) = 37.6 kg · 2 % Pigmento óxido de hierro rojo = 15.04 kg"},{"PedidoID":"PED-1008","etapa":"Cargar receta e iniciar equipos","fecha":"2026-09-22T14:14:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"Adoquín ecológico × 300 und"},{"PedidoID":"PED-1008","etapa":"Dosificación","fecha":"2026-09-22T15:21:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"PET 188.8/188.03 kg · Escombro 509.9/511.43 kg · Cemento 37.6/37.6 kg · Pigmento 15/15.04 kg"},{"PedidoID":"PED-1008","etapa":"Fundición","fecha":"2026-09-22T16:28:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"T 270 °C · tornillo 42 rpm · 35 min"},{"PedidoID":"PED-1008","etapa":"Mezclado en caliente","fecha":"2026-09-22T17:35:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"T 262 °C · 12 min"},{"PedidoID":"PED-1008","etapa":"Moldeado","fecha":"2026-09-22T18:42:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"P 113 bar · peso 2332 g · molde 150 °C"},{"PedidoID":"PED-1008","etapa":"Curado térmico y enfriamiento","fecha":"2026-09-22T19:49:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"T 180 °C · 120 min · enfriamiento al aire"},{"PedidoID":"PED-1008","etapa":"Desmolde y etiquetado","fecha":"2026-09-22T20:56:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"200.6 × 99.6 × 60.3 mm · lote L-260922-0007"},{"PedidoID":"PED-1008","etapa":"Almacén (cuarentena)","fecha":"2026-09-22T21:03:00.000Z","nivel":"Planta","resultado":"OK","ot":"OT-0007","variables":"300 und en cuarentena"},{"PedidoID":"PED-1008","etapa":"Registro de lote para pruebas","fecha":"2026-09-22T21:03:00.000Z","nivel":"MOM","resultado":"Cuarentena","ot":"OT-0007","variables":"L-260922-0007"},{"PedidoID":"PED-1011","etapa":"Pedido recibido","fecha":"2026-09-25T12:00:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Ladrillo estructural × 4000 und"},{"PedidoID":"PED-1011","etapa":"Pago del anticipo confirmado","fecha":"2026-09-25T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":"Total $7140000"},{"PedidoID":"PED-1011","etapa":"¿Hay suficiente producto terminado?","fecha":"2026-09-25T13:07:00.000Z","nivel":"ERP","resultado":"No","ot":"","variables":"Disponible 40 und · requerido 4000 und"},{"PedidoID":"PED-1011","etapa":"Validar cantidad de materia prima","fecha":"2026-09-25T13:07:00.000Z","nivel":"ERP","resultado":"OK","ot":"","variables":""},{"PedidoID":"PED-1011","etapa":"¿Hay suficiente materia prima?","fecha":"2026-09-25T13:07:00.000Z","nivel":"MOM","resultado":"No","ot":"","variables":"MP-PET 4679.4 kg · MP-ESC-CER 8791.6 kg · MP-CEM 709 kg"},{"PedidoID":"PED-1011","etapa":"Orden de compra OC-0001","fecha":"2026-09-25T13:07:00.000Z","nivel":"ERP","resultado":"Solicitada","ot":"","variables":"PET 500 kg"},{"PedidoID":"PED-1011","etapa":"Compras de materia prima","fecha":"2026-09-25T13:07:00.000Z","nivel":"ERP","resultado":"Solicitada","ot":"","variables":"OC-0001 PET 500 kg"}],"lotes":[{"Lote":"L-260918-0005","Pedido":"PED-1005","Estado":"Liberado","Resultado":"Cumple","Compresion_MPa":10,"Absorcion_pct":11.2},{"Lote":"L-260922-0007","Pedido":"PED-1008","Estado":"Cuarentena","Resultado":"","Compresion_MPa":"","Absorcion_pct":""}],"stock":[{"Codigo":"PT-EST","Disponible":40},{"Codigo":"PT-DEC","Disponible":0},{"Codigo":"PT-ADO","Disponible":0}],"mp":[{"Codigo":"MP-PET","Disponible":4252.21},{"Codigo":"MP-ESC-CER","Disponible":9311.46},{"Codigo":"MP-ESC-CON","Disponible":6857.81},{"Codigo":"MP-CEM","Disponible":1861.38},{"Codigo":"MP-PIG-R","Disponible":56.4},{"Codigo":"MP-PIG-N","Disponible":48.15}]};
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ico = (n, c) => '<svg class="ico ' + (c || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONOS[n] || '') + '</svg>';
+const n0 = v => Number(v) || 0;
+const nf = (v, d) => n0(v).toLocaleString('es-CO', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+const cop = v => '$' + nf(Math.round(n0(v)));
+const fecha = v => { const d = new Date(v); return isNaN(d) ? '—' : d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'long' }); };
+const fechaHora = v => { const d = new Date(v); if (isNaN(d)) return ''; return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '') + ' · ' + d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+let CFG = {}; try { CFG = JSON.parse($('#petra-config').textContent) || {}; } catch (e) { CFG = {}; }
+const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const API_URL = typeof CFG.api === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(CFG.api) ? CFG.api : '';
+const LIVE = !!(GAS || API_URL);
+
+const FOTOS = { 'Ladrillo estructural': 'photo-1559322575-2f4e66131d55', 'Ladrillo decorativo': 'photo-1567309258733-9bbe3672f827', 'Adoquín ecológico': 'photo-1626021546852-7565729c98c2' };
+const foto = (p, w) => 'https://images.unsplash.com/' + (FOTOS[p] || FOTOS['Ladrillo estructural']) + '?auto=format&fit=crop&w=' + (w || 900) + '&q=70';
+const RESUMEN = { 'Ladrillo estructural': 'Muros de carga, con perforaciones para refuerzo.', 'Ladrillo decorativo': 'Fachadas y muros a la vista, con color en toda la masa.', 'Adoquín ecológico': 'Pavimento peatonal con acabado antideslizante.' };
+
+/* ================================================================ API */
+const Api = {
+  llamar(fn, ...args) {
+    if (!GAS) return API_URL ? porRed(fn, args) : Demo.llamar(fn, args);
+    return new Promise((res, rej) => google.script.run
+      .withSuccessHandler(r => (r && r.ok) ? res(r.data) : rej(r || { codigo: 'ERROR', error: 'Respuesta vacía' }))
+      .withFailureHandler(() => rej({ codigo: 'RED', error: 'No pudimos conectar con el servidor. Intenta de nuevo.' }))[fn](...args));
+  }
+};
+
+/** Transporte fuera de Apps Script (Firebase Hosting): POST en texto plano al /exec, sin cookies. */
+function porRed(fn, args) {
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', credentials: 'omit' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(() => { throw { codigo: 'RED', error: 'No se pudo contactar al servidor. Revisa tu conexión e intenta de nuevo.' }; })
+    .then(r => (r && r.ok) ? r.data : Promise.reject(r || { codigo: 'ERROR', error: 'Respuesta vacía del servidor.' }));
+}
+
+/* ============================================================ DEMO
+   Mismas respuestas que el servidor, con datos de ejemplo locales. */
+const Demo = (() => {
+  const productos = [
+    { Producto: 'Ladrillo estructural', Codigo: 'PT-EST', PET_pct: 33, Escombro_pct: 62, Escombro_tipo: 'Cerámico', Tamiz_mm: 4.75, Cemento_pct: 5, Pigmento_pct: 0, Masa_g: 3545, Precio_Unitario: 1500, Uso: 'Estructural', Norma: 'NTC 4026 · Clase A', Resistencia_min_MPa: 13, Absorcion_max_pct: 12, Molde: 'Con perforaciones para refuerzo', Dimensiones: '5,5 × 12,5 × 26,2 cm' },
+    { Producto: 'Ladrillo decorativo', Codigo: 'PT-DEC', PET_pct: 30, Escombro_pct: 63, Escombro_tipo: 'Cerámico', Tamiz_mm: 2.36, Cemento_pct: 5, Pigmento_pct: 2, Masa_g: 3643, Precio_Unitario: 1800, Uso: 'No estructural', Norma: 'NTC 4076 · no estructural', Resistencia_min_MPa: 8, Absorcion_max_pct: 15, Molde: 'Liso', Dimensiones: '5,5 × 12,5 × 26,2 cm' },
+    { Producto: 'Adoquín ecológico', Codigo: 'PT-ADO', PET_pct: 25, Escombro_pct: 68, Escombro_tipo: 'Concreto', Tamiz_mm: 9.5, Cemento_pct: 5, Pigmento_pct: 2, Masa_g: 2507, Precio_Unitario: 2200, Uso: 'Pavimento peatonal', Norma: 'Criterio del proyecto (verificar NTC de adoquines vigente)', Resistencia_min_MPa: 8, Absorcion_max_pct: 15, Molde: 'Texturizado antideslizante', Dimensiones: '20 × 10 × 6 cm' }
+  ];
+  const ESTADO_CLIENTE = { 'Por confirmar': 'Pendiente de confirmación', 'Esperando materia prima': 'Confirmado · en programación', 'En planeación': 'Confirmado · en programación', 'En producción': 'En fabricación', 'En ensayos NTC': 'En control de calidad', 'Listo para despacho': 'Listo para despacho', 'Facturado': 'Preparando despacho', 'Despachado': 'Despachado', 'Cancelado': 'Cancelado' };
+  const PASO = { 'Por confirmar': 0, 'Esperando materia prima': 1, 'En planeación': 1, 'En producción': 2, 'En ensayos NTC': 3, 'Listo para despacho': 4, 'Facturado': 4, 'Despachado': 5, 'Cancelado': 0 };
+  const HISTORIAL = [[/^Pedido recibido$/, 'Pedido recibido', 'Recibimos tu pedido en el portal.'], [/^Pago del anticipo confirmado$/, 'Pedido confirmado', 'Confirmaste el anticipo; empezamos a preparar tu pedido.'], [/^Producto terminado reservado$/, 'Producto separado para ti', 'Tomamos producto terminado que ya pasó los ensayos de calidad.'],
+    [/^Orden de trabajo y receta$/, 'Fabricación programada', 'Tu pedido quedó programado en la línea.'], [/^Cargar receta e iniciar equipos$/, 'Inició la fabricación', ''], [/^Registro de lote para pruebas$/, 'En control de calidad', 'El lote se ensaya con la NTC 4024 antes de liberarse.'],
+    [/^Liberar lote/, 'Calidad aprobada', 'El lote cumplió los ensayos y quedó reservado para tu pedido.'], [/^Retrituración/, 'Se repite la fabricación', 'Hubo un ajuste en planta o en calidad; tu pedido se vuelve a fabricar.'], [/^Facturación y orden de despacho$/, 'Factura emitida', ''], [/^Cargue y despacho$/, 'Despachado', 'Tu pedido salió de planta.'], [/^Pedido cancelado$/, 'Pedido cancelado', '']];
+  const db = JSON.parse(JSON.stringify(DEMO || { pedidos: [], eventos: [], lotes: [], stock: [], mp: [] }));
+  let max = 0; db.eventos.forEach(e => { max = Math.max(max, Date.parse(e.fecha) || 0); });
+  const delta = max ? Date.now() - 3600000 - max : 0;
+  const mover = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? new Date(Date.parse(v) + delta).toISOString() : v;
+  db.eventos.forEach(e => { e.fecha = mover(e.fecha); });
+  db.pedidos.forEach(p => { p.Fecha = mover(p.Fecha); p.Entrega_Estimada = mover(p.Entrega_Estimada); });
+  let seq = 1013;
+  const falla = (c, e) => ({ codigo: c, error: e });
+  const disp = c => ((db.stock.concat(db.mp)).find(x => x.Codigo === c) || { Disponible: 0 }).Disponible;
+  function entrega(prod, color, cant) {
+    const r = productos.find(x => x.Producto === prod), masa = r.Masa_g * cant / 1000;
+    const req = { 'MP-PET': masa * r.PET_pct / 100, [/concreto/i.test(r.Escombro_tipo) ? 'MP-ESC-CON' : 'MP-ESC-CER']: masa * r.Escombro_pct / 100, 'MP-CEM': masa * r.Cemento_pct / 100 };
+    if (r.Pigmento_pct) req[color === 'Negro' ? 'MP-PIG-N' : 'MP-PIG-R'] = masa * r.Pigmento_pct / 100;
+    const hayPT = disp(r.Codigo) >= cant, falta = Object.keys(req).some(c => disp(c) < req[c]);
+    const dias = hayPT ? 1 : Math.max(1, Math.ceil(req['MP-PET'] / 96)) + 2 + (falta ? 3 : 0);
+    const f = new Date(); f.setDate(f.getDate() + dias); f.setHours(17, 0, 0, 0);
+    return { tipo: hayPT ? 'inmediata' : 'fabricacion', fecha: f.toISOString(), dias, estado: hayPT ? 'Listo para despacho' : falta ? 'Esperando materia prima' : 'En planeación' };
+  }
+  const publico = (p, propio) => ({ ID: p.ID, Fecha: p.Fecha, Producto: p.Producto, Color: p.Color, Cantidad: p.Cantidad, Estado: ESTADO_CLIENTE[p.Estado] || p.Estado, Paso: PASO[p.Estado] || 0, Cancelado: p.Estado === 'Cancelado', Entrega_Estimada: p.Entrega_Estimada, Cliente: propio ? p.Cliente : '', Ciudad: propio ? p.Ciudad : '', Total: propio ? p.Total : null, Factura: propio ? p.Factura : '' });
+  const acciones = {
+    catalogoAPI: () => ({ productos: productos.map(r => Object.assign({}, r, { EnInventario: disp(r.Codigo) > 0 })), iva: 0.19 }),
+    cotizarAPI(d) {
+      const r = productos.find(x => x.Producto === d.producto); if (!r) throw falla('VALIDACION', 'Elige un producto.');
+      const cant = Number(d.cantidad); if (!Number.isInteger(cant) || cant < 1 || cant > 50000) throw falla('VALIDACION', 'La cantidad debe ser un entero entre 1 y 50.000.');
+      const sub = r.Precio_Unitario * cant, iva = Math.round(sub * 0.19), e = entrega(d.producto, d.color, cant);
+      return { producto: d.producto, color: d.color, cantidad: cant, precioUnitario: r.Precio_Unitario, subtotal: sub, iva, total: sub + iva, entrega: { tipo: e.tipo, fecha: e.fecha, dias: e.dias } };
+    },
+    crearPedidoAPI(d) {
+      const c = acciones.cotizarAPI(d);
+      if (!d.cliente || String(d.cliente).trim().length < 2) throw falla('VALIDACION', 'Escribe la razón social.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email || ''))) throw falla('VALIDACION', 'El correo no tiene un formato válido.');
+      const p = { ID: 'PED-' + (seq++), Fecha: new Date().toISOString(), Cliente: d.cliente, Email: String(d.email).toLowerCase(), Producto: d.producto, Color: productos.find(x => x.Producto === d.producto).Pigmento_pct ? d.color : '', Cantidad: c.cantidad, Estado: 'Por confirmar', Entrega_Estimada: '', Factura: '', Total: c.total, Ciudad: d.ciudad, Lote: '' };
+      db.pedidos.push(p); db.eventos.push({ PedidoID: p.ID, etapa: 'Pedido recibido', fecha: p.Fecha });
+      return { pedido: publico(p, true), cotizacion: c };
+    },
+    confirmarPedidoAPI(id, email) {
+      const p = db.pedidos.find(x => x.ID === id); if (!p) throw falla('NO_ENCONTRADO', 'No existe el pedido.');
+      if (String(email).toLowerCase() !== p.Email) throw falla('NO_AUTORIZADO', 'El correo no coincide con el del pedido.');
+      if (p.Estado !== 'Por confirmar') throw falla('CONFLICTO', 'El pedido ya fue confirmado.');
+      const e = entrega(p.Producto, p.Color, p.Cantidad);
+      p.Estado = e.estado; p.Entrega_Estimada = e.fecha;
+      db.eventos.push({ PedidoID: id, etapa: 'Pago del anticipo confirmado', fecha: new Date().toISOString() });
+      if (e.tipo === 'inmediata') db.eventos.push({ PedidoID: id, etapa: 'Producto terminado reservado', fecha: new Date().toISOString() });
+      return { pedido: publico(p, true), entrega: { tipo: e.tipo, fecha: e.fecha } };
+    },
+    rastrearPedidoAPI(id, email) {
+      const p = db.pedidos.find(x => x.ID === id); if (!p) throw falla('NO_ENCONTRADO', 'No encontramos el pedido ' + id + '. Revisa el número.');
+      const propio = !!email && String(email).toLowerCase() === String(p.Email).toLowerCase();
+      const historial = [];
+      db.eventos.filter(e => e.PedidoID === id).forEach(e => { const h = HISTORIAL.find(x => x[0].test(e.etapa)); if (h) historial.push({ titulo: h[1], detalle: h[2], fecha: e.fecha }); });
+      const l = db.lotes.find(x => x.Lote === p.Lote);
+      return { pedido: publico(p, propio), historial, fabricacion: p.Estado === 'En producción' ? { etapa: 'Programado en la línea', paso: 0, total: 7 } : null,
+        calidad: l ? { estado: l.Estado === 'Liberado' ? 'Aprobado' : l.Estado === 'Rechazado' ? 'Se repite' : 'En ensayo', norma: 'NTC 4024' } : null, verificado: propio };
+    }
+  };
+  return { llamar(fn, args) { return new Promise((res, rej) => setTimeout(() => { try { if (!acciones[fn]) throw falla('DEMO', 'No disponible en modo demo.'); res(JSON.parse(JSON.stringify(acciones[fn](...args)))); } catch (e) { rej(e.codigo ? e : falla('ERROR', e.message)); } }, 300 + Math.random() * 300)); } };
+})();
+
+/* ============================================================== ESTADO */
+const S = { productos: [], prod: 'Ladrillo estructural', color: 'Rojo', ultimo: null, rastreo: null, temporizador: null, cotSeq: 0 };
+const producto = p => S.productos.find(r => r.Producto === p) || {};
+
+/* ================================================================= VISTAS */
+const VISTAS = ['inicio', 'productos', 'cotizar', 'rastrear'];
+function mostrar(v, enfocar) {
+  if (!VISTAS.includes(v)) v = 'inicio';
+  VISTAS.forEach(x => { $('#v-' + x).hidden = x !== v; });
+  $$('.menu a').forEach(a => { if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $('#menu').classList.remove('abierto'); $('#btn-menu').setAttribute('aria-expanded', 'false');
+  document.title = $('#v-' + v).dataset.titulo;
+  window.scrollTo(0, 0);
+  if (v === 'inicio') requestAnimationFrame(() => $('#heroe').classList.add('listo'));
+  if (enfocar) { const h = $('#v-' + v + ' h1'); if (h) h.focus({ preventScroll: true }); }
+}
+function ir(v) { if (location.hash !== '#' + v) location.hash = v; else mostrar(v, true); }
+
+/* ============================================================ PRODUCTOS */
+/** Solo la norma de ensayo; la receta no se muestra en el catálogo. */
+function normaCliente(r) {
+  const n = String(r.Norma || '');
+  return /^NTC/.test(n) ? 'Cada lote se ensaya con la NTC 4024 · criterio ' + n.replace(' · ', ', ') + '.' : 'Cada lote se ensaya con la NTC 4024 antes de despacharse.';
+}
+function pintarProductos() {
+  $('#lista-productos').innerHTML = S.productos.map(r => {
+    const pill = r.EnInventario ? '<span class="pill p-ok">' + ico('package-check') + 'Despacho inmediato</span>' : '<span class="pill p-prod">' + ico('factory') + 'Fabricación bajo pedido</span>';
+    return '<article class="producto"><div class="img"><img src="' + foto(r.Producto) + '" alt="' + esc(r.Producto) + ' (foto referencial)" loading="lazy" width="900" height="675"><span class="ref">Foto referencial</span><span class="estado">' + pill + '</span></div>' +
+      '<div class="cuerpo"><div><h2>' + esc(r.Producto) + '</h2><div class="uso">' + esc(RESUMEN[r.Producto] || r.Uso) + '</div></div>' +
+      '<div class="specs"><div><span>Medidas</span><b>' + esc(r.Dimensiones) + '</b></div><div><span>Peso aproximado</span><b>hasta ' + nf(r.Masa_g / 1000, 1) + ' kg</b></div><div><span>Acabado</span><b>' + esc(r.Molde) + '</b></div><div><span>Uso</span><b>' + esc(r.Uso) + '</b></div></div>' +
+      '<div class="criterio">' + ico('shield-check') + '<span>' + esc(normaCliente(r)) + '</span></div>' +
+      '<div class="precio"><div><small>Precio por unidad</small><b class="num">' + cop(r.Precio_Unitario) + '</b><small>+ IVA 19 %</small></div><button class="btn btn-primary btn-sm" type="button" data-cotizar="' + esc(r.Producto) + '">Cotizar ' + ico('arrow-right') + '</button></div></div></article>';
+  }).join('');
+  $('#opciones').innerHTML = S.productos.map(r => '<button type="button" class="opcion" role="radio" aria-checked="' + (S.prod === r.Producto) + '" data-prod="' + esc(r.Producto) + '"><b>' + esc(r.Producto) + '</b><span>' + cop(r.Precio_Unitario) + ' c/u · ' + esc(String(r.Uso).toLowerCase()) + '</span></button>').join('');
+}
+
+/* =============================================================== COTIZAR */
+function datosForm() {
+  return { producto: S.prod, color: producto(S.prod).Pigmento_pct ? S.color : '', cantidad: Number($('#p-cant').value),
+    cliente: $('#p-cliente').value.trim(), nit: $('#p-nit').value.trim(), email: $('#p-email').value.trim(), telefono: $('#p-tel').value.trim(), ciudad: $('#p-ciudad').value.trim() };
+}
+function validarCantidad() {
+  const v = Number($('#p-cant').value), ok = Number.isInteger(v) && v >= 1 && v <= 50000;
+  $('#p-cant').setAttribute('aria-invalid', String(!ok));
+  const e = $('#p-cant-error'); e.hidden = ok; e.textContent = ok ? '' : 'Escribe un número entero entre 1 y 50.000.';
+  return ok;
+}
+let cotizarTimer = null;
+function cotizar() {
+  if (!$('#p-cant')) return;
+  clearTimeout(cotizarTimer);
+  const r = producto(S.prod);
+  $$('.opcion').forEach(b => b.setAttribute('aria-checked', String(b.dataset.prod === S.prod)));
+  $$('.color').forEach(b => b.setAttribute('aria-checked', String(b.dataset.color === S.color)));
+  $('#caja-color').hidden = !r.Pigmento_pct;
+  $('#r-img').src = foto(S.prod, 200);
+  $('#h-resumen').textContent = S.prod + (r.Pigmento_pct ? ' ' + S.color.toLowerCase() : '');
+  if (!validarCantidad() || !r.Producto) return;
+  const d = datosForm(), cant = d.cantidad, sub = r.Precio_Unitario * cant;
+  $('#r-sub').textContent = nf(cant) + ' und · ' + cop(r.Precio_Unitario) + ' c/u';
+  $('#r-subtotal').textContent = cop(sub); $('#r-iva').textContent = cop(sub * 0.19); $('#r-total').textContent = cop(sub * 1.19);
+  $('#r-eco').innerHTML = ico('recycle') + '<span>Este pedido recicla ≈ <b class="num">' + nf(r.Masa_g * cant / 1000 * r.PET_pct / 100) + ' kg</b> de PET y <b class="num">' + nf(r.Masa_g * cant / 1000 * r.Escombro_pct / 100) + ' kg</b> de escombro.</span>';
+  const caja = $('#r-entrega'); caja.className = 'entrega cargando';
+  caja.innerHTML = ico('clock') + '<div><b>Calculando la entrega…</b><span>Un momento.</span></div>';
+  const mio = ++S.cotSeq;
+  cotizarTimer = setTimeout(async () => {
+    try {
+      const c = await Api.llamar('cotizarAPI', { producto: d.producto, color: d.color, cantidad: d.cantidad });
+      if (mio !== S.cotSeq) return;
+      $('#r-subtotal').textContent = cop(c.subtotal); $('#r-iva').textContent = cop(c.iva); $('#r-total').textContent = cop(c.total);
+      pintarEntrega(caja, c.entrega);
+    } catch (e) { if (mio === S.cotSeq) { caja.className = 'entrega error'; caja.innerHTML = ico('circle-alert') + '<div><b>No pudimos calcular la entrega</b><span>' + esc(e.error) + '</span></div>'; } }
+  }, 380);
+}
+function pintarEntrega(el, e) {
+  const inmediata = e.tipo === 'inmediata';
+  el.className = 'entrega ' + (inmediata ? 'inmediata' : 'fabricacion');
+  el.innerHTML = ico(inmediata ? 'package-check' : 'factory') + '<div><b>' + (inmediata ? 'Despacho inmediato' : 'Fabricación bajo pedido') + '</b><span>Entrega estimada: ' + esc(fecha(e.fecha)) + '.</span></div>';
+}
+
+async function enviarPedido(ev) {
+  ev.preventDefault();
+  const d = datosForm(), err = $('#p-error'), problemas = [];
+  if (!validarCantidad()) problemas.push('la cantidad');
+  if (d.cliente.length < 2) { problemas.push('la razón social'); $('#p-cliente').setAttribute('aria-invalid', 'true'); } else $('#p-cliente').removeAttribute('aria-invalid');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) { problemas.push('un correo válido'); $('#p-email').setAttribute('aria-invalid', 'true'); } else $('#p-email').removeAttribute('aria-invalid');
+  if (problemas.length) { err.hidden = false; err.innerHTML = ico('circle-alert') + '<span>Revisa ' + esc(problemas.join(', ')) + '.</span>'; return; }
+  err.hidden = true;
+  const b = $('#btn-enviar'); b.classList.add('cargando');
+  try {
+    const r = await Api.llamar('crearPedidoAPI', d);
+    S.ultimo = { id: r.pedido.ID, email: d.email, total: r.cotizacion.total, prod: d.producto, cant: d.cantidad, color: d.color, entrega: r.cotizacion.entrega };
+    pintarPorConfirmar();
+  } catch (e) { err.hidden = false; err.innerHTML = ico('circle-alert') + '<span>' + esc(e.error || 'No se pudo enviar el pedido.') + '</span>'; }
+  finally { b.classList.remove('cargando'); }
+}
+
+function pintarPorConfirmar() {
+  const p = S.ultimo;
+  $('#caja-pedido').innerHTML = '<div class="confirmacion"><div class="ok-cab"><span class="ico-g">' + ico('receipt-text') + '</span><div><span class="suave" style="font-size:14px">Pedido creado</span><h2 class="mono" style="font-family:var(--mono)">' + esc(p.id) + '</h2></div></div>' +
+    '<p style="margin:0 0 6px">' + esc(p.prod) + (p.color ? ' ' + esc(p.color.toLowerCase()) : '') + ' × <b class="num">' + nf(p.cant) + '</b> und · total <b class="num">' + cop(p.total) + '</b> con IVA.</p>' +
+    '<p class="suave" style="margin:0 0 20px;font-size:15px">Para iniciar tu pedido confirma el anticipo. En esta demostración el pago es simulado.</p>' +
+    '<button class="btn btn-primary" type="button" id="btn-confirmar">' + ico('badge-check') + 'Confirmar pedido</button></div>';
+  $('#btn-confirmar').addEventListener('click', confirmar);
+  window.scrollTo(0, 0);
+}
+
+async function confirmar() {
+  const p = S.ultimo, b = $('#btn-confirmar'); b.classList.add('cargando');
+  try {
+    const r = await Api.llamar('confirmarPedidoAPI', p.id, p.email);
+    const inmediata = r.entrega.tipo === 'inmediata';
+    $('#caja-pedido').innerHTML = '<div class="confirmacion"><div class="ok-cab"><span class="ico-g">' + ico('circle-check') + '</span><div><span class="suave" style="font-size:14px">Pedido ' + esc(p.id) + '</span><h2>¡Pedido confirmado!</h2></div></div>' +
+      '<p style="margin:0;font-size:16.5px">Entrega estimada: <b>' + esc(fecha(r.entrega.fecha)) + '</b>.</p>' +
+      '<ol class="siguientes"><li class="hecho"><span class="p">' + ico('check') + '</span><div><b>Pedido confirmado</b><span>Guarda el número ' + esc(p.id) + ' para rastrearlo.</span></div></li>' +
+      (inmediata ? '<li class="hecho"><span class="p">' + ico('check') + '</span><div><b>Producto separado para ti</b><span>Ya pasó los ensayos de calidad.</span></div></li>'
+                 : '<li><span class="p">' + ico('factory') + '</span><div><b>Fabricación</b><span>Tu pedido entra a la programación de la planta.</span></div></li><li><span class="p">' + ico('flask-conical') + '</span><div><b>Control de calidad</b><span>El lote se ensaya antes de despacharse.</span></div></li>') +
+      '<li><span class="p">' + ico('truck') + '</span><div><b>Despacho</b><span>Te enviamos la factura y coordinamos la entrega.</span></div></li></ol>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" type="button" id="btn-seguir">' + ico('truck') + 'Seguir mi pedido</button><button class="btn" type="button" id="btn-otro">Hacer otro pedido</button></div></div>';
+    $('#btn-seguir').addEventListener('click', () => { $('#t-id').value = p.id; $('#t-email').value = p.email; ir('rastrear'); rastrear(); });
+    $('#btn-otro').addEventListener('click', () => { location.hash = 'cotizar'; location.reload(); });
+  } catch (e) { toast(e.error || 'No se pudo confirmar.'); b.classList.remove('cargando'); }
+}
+
+/* ============================================================== RASTREAR */
+const HITOS = [['Recibido', 'receipt-text'], ['Confirmado', 'badge-check'], ['Fabricación', 'factory'], ['Control de calidad', 'flask-conical'], ['Listo', 'package-check'], ['Despachado', 'truck']];
+const EXPLICA = ['Recibimos tu pedido. Falta confirmar el anticipo para empezar.', 'Tu pedido está confirmado y en programación de la planta.', 'Tu pedido se está fabricando.', 'El lote está en control de calidad con la NTC 4024.', 'Tu pedido está listo; estamos preparando la factura y el despacho.', 'Tu pedido salió de planta.'];
+const PILL = ['p-neutral', 'p-slate', 'p-prod', 'p-plum', 'p-ok', 'p-ink'];
+
+async function rastrear(ev) {
+  if (ev) ev.preventDefault();
+  const id = $('#t-id').value.trim().toUpperCase(), email = $('#t-email').value.trim(), g = $('#guia');
+  if (!/^[A-Z]{2,4}-[0-9A-Z-]{2,20}$/.test(id)) { g.innerHTML = '<div class="detalle"><div class="error-r">' + ico('circle-alert') + '<span>Escribe un número de pedido como PED-1008.</span></div></div>'; $('#t-id').focus(); return; }
+  const b = $('#btn-rastrear'); b.classList.add('cargando');
+  try {
+    S.rastreo = { id, email, data: await Api.llamar('rastrearPedidoAPI', id, email) };
+    pintarGuia(true);
+    clearInterval(S.temporizador);
+    S.temporizador = setInterval(async () => {
+      if (document.visibilityState !== 'visible' || !S.rastreo || $('#v-rastrear').hidden) return;
+      try { S.rastreo.data = await Api.llamar('rastrearPedidoAPI', S.rastreo.id, S.rastreo.email); pintarGuia(false); } catch (e) { /* se reintenta en el siguiente ciclo */ }
+    }, 30000);
+  } catch (e) { g.innerHTML = '<div class="detalle"><div class="error-r">' + ico('circle-alert') + '<span>' + esc(e.error || 'No pudimos consultar el pedido.') + '</span></div></div>'; }
+  finally { b.classList.remove('cargando'); }
+}
+
+function pintarGuia(animar) {
+  const { pedido: p, historial, fabricacion, calidad, verificado } = S.rastreo.data;
+  const paso = p.Cancelado ? 0 : n0(p.Paso);
+  const hist = (historial || []).slice().reverse().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  let extra = '';
+  if (fabricacion) extra += '<div class="progreso"><span class="suave" style="font-size:14px">Etapa en planta: <b style="color:var(--ink)">' + esc(fabricacion.etapa) + '</b>' + (fabricacion.paso ? ' · ' + fabricacion.paso + ' de ' + fabricacion.total : '') + '</span><div class="barra"><i style="width:' + (fabricacion.total ? fabricacion.paso / fabricacion.total * 100 : 0) + '%"></i></div></div>';
+  const chips = [];
+  if (calidad) chips.push('<span class="pill ' + (calidad.estado === 'Aprobado' ? 'p-ok' : calidad.estado === 'Se repite' ? 'p-prod' : 'p-plum') + '">' + ico('flask-conical') + 'Calidad: ' + esc(calidad.estado) + ' · ' + esc(calidad.norma) + '</span>');
+  if (verificado && p.Total != null) chips.push('<span class="pill p-neutral">' + ico('receipt-text') + 'Total ' + cop(p.Total) + '</span>');
+  if (verificado && p.Factura) chips.push('<span class="pill p-teal">' + ico('file-text') + 'Factura ' + esc(p.Factura) + '</span>');
+  $('#guia').innerHTML = '<div class="top"><div><small>Pedido</small><h2>' + esc(p.ID) + '</h2><span class="suave">' + esc(p.Producto) + (p.Color ? ' ' + esc(p.Color.toLowerCase()) : '') + ' × ' + nf(p.Cantidad) + ' und' + (verificado && p.Cliente ? ' · ' + esc(p.Cliente) : '') + '</span></div>' +
+    '<div class="der"><span class="pill ' + (p.Cancelado ? 'p-red' : PILL[paso]) + '">' + esc(p.Estado) + '</span><div style="margin-top:8px;font-size:14px"><span class="suave">Entrega estimada</span><br><b>' + (p.Entrega_Estimada && !p.Cancelado ? esc(fecha(p.Entrega_Estimada)) : '—') + '</b></div></div></div>' +
+    (p.Cancelado ? '' : '<div class="hitos" role="list"><span class="pista"><i id="pista"></i></span>' + HITOS.map((h, k) => '<div class="hito ' + (k < paso || (k === paso && paso === 5) ? 'hecho' : k === paso ? 'actual' : 'pendiente') + '" role="listitem"><span class="bola">' + ico(h[1]) + '</span><b>' + h[0] + '</b></div>').join('') + '</div>') +
+    '<div class="detalle"><p class="explica">' + esc(p.Cancelado ? 'Este pedido fue cancelado.' : EXPLICA[paso]) + '</p>' + extra + (chips.length ? '<div class="datos-guia">' + chips.join('') + '</div>' : '') +
+    '<h3>Historial</h3>' + (hist.length ? '<ol class="eventos">' + hist.map(e => '<li><time>' + esc(fechaHora(e.fecha)) + '</time><span class="p"></span><div><b>' + esc(e.titulo) + '</b>' + (e.detalle ? '<span>' + esc(e.detalle) + '</span>' : '') + '</div></li>').join('') + '</ol>' : '<p class="suave">Aún no hay movimientos.</p>') +
+    (verificado ? '' : '<p class="suave" style="font-size:14px;margin:12px 0 0">Agrega el correo del pedido para ver el nombre de la empresa, el total y la factura.</p>') + '</div>';
+  const pista = $('#pista'); if (!pista) return;
+  const pct = paso / (HITOS.length - 1) * 100;
+  if (animar) { pista.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { pista.style.width = pct + '%'; })); } else pista.style.width = pct + '%';
+}
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = ico('circle-alert') + '<div></div>'; t.lastChild.textContent = msg;
+  $('#toasts').appendChild(t); requestAnimationFrame(() => t.classList.add('ver'));
+  setTimeout(() => { t.classList.remove('ver'); setTimeout(() => t.remove(), 320); }, 5000);
+}
+
+/* ============================================================== EVENTOS */
+document.addEventListener('click', ev => {
+  const cot = ev.target.closest('[data-cotizar]'); if (cot) { S.prod = cot.dataset.cotizar; ir('cotizar'); cotizar(); return; }
+  const op = ev.target.closest('.opcion'); if (op) { S.prod = op.dataset.prod; cotizar(); return; }
+  const co = ev.target.closest('.color'); if (co) { S.color = co.dataset.color; cotizar(); return; }
+  const rap = ev.target.closest('[data-cant]'); if (rap) { $('#p-cant').value = rap.dataset.cant; cotizar(); return; }
+  const ej = ev.target.closest('[data-ej]'); if (ej) { $('#t-id').value = ej.dataset.ej; $('#t-email').value = ''; rastrear(); }
+});
+$('#p-cant').addEventListener('input', cotizar);
+$('#form-pedido').addEventListener('submit', enviarPedido);
+$('#form-rastreo').addEventListener('submit', rastrear);
+$('#form-rapido').addEventListener('submit', ev => { ev.preventDefault(); const v = $('#r-rapido').value.trim(); if (!v) { $('#r-rapido').focus(); return; } $('#t-id').value = v.toUpperCase(); ir('rastrear'); rastrear(); });
+$('#btn-menu').addEventListener('click', () => { const m = $('#menu'); m.classList.toggle('abierto'); $('#btn-menu').setAttribute('aria-expanded', String(m.classList.contains('abierto'))); });
+window.addEventListener('hashchange', () => mostrar(location.hash.slice(1), true));
+
+/* =============================================================== INICIO */
+$$('[data-ico]').forEach(el => { if (el.classList.length) el.innerHTML = ico(el.dataset.ico); else el.outerHTML = ico(el.dataset.ico); });
+if (!LIVE) $('#ejemplos').hidden = false;
+const pedidoInicial = (CFG.pedido || new URLSearchParams(location.search).get('pedido') || '').toUpperCase();
+mostrar(pedidoInicial ? 'rastrear' : (location.hash.slice(1) || 'inicio'), false);
+$('#lista-productos').innerHTML = '<article class="producto"><div class="img"></div><div class="cuerpo"><div style="height:24px;width:60%;background:var(--surface-3);border-radius:8px"></div><div style="height:80px;background:var(--surface-3);border-radius:8px"></div></div></article>'.repeat(3);
+(async () => {
+  try {
+    const c = await Api.llamar('catalogoAPI');
+    S.productos = c.productos; pintarProductos(); cotizar();
+  } catch (e) { $('#lista-productos').innerHTML = '<div class="error-r">' + ico('circle-alert') + '<span>' + esc(e.error || 'No pudimos cargar el catálogo.') + '</span></div>'; }
+  if (pedidoInicial) { $('#t-id').value = pedidoInicial; rastrear(); }
+})();
+})();
+</script>
+</body>
+</html>
