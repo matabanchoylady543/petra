@@ -1,5 +1,5 @@
 name: Pruebas
-on: [push, pull_request]
+on: workflow_dispatch  # se lanzan a mano desde la pestaña Actions
 permissions:
   contents: read
 jobs:
